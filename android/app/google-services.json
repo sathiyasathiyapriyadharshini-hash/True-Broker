@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "932651809026",
+    "project_id": "true-broker-dc7a4",
+    "storage_bucket": "true-broker-dc7a4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:932651809026:android:7403965e2427aa96ccaa1b",
+        "android_client_info": {
+          "package_name": "com.truebroker.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "932651809026-3632pqruu0pmjj2n5qk9fprjbjv97kqp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.truebroker.app",
+            "certificate_hash": "faf68994389e5ac442702741a30ddd3bd1f710ff"
+          }
+        },
+        {
+          "client_id": "932651809026-0820kjh9mnt4b5m1rpgub06o68v5belp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAF3IkM83FJKlLGakbGgzhBlcQL3QGS_8c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "932651809026-0820kjh9mnt4b5m1rpgub06o68v5belp.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "932651809026-33t6iss8s9i9fmf167itg7cgml94i24p.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.trueBroker"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
