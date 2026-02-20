@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:async';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 import '../Profile page/terms and condition.dart';
 import 'login page.dart';
-
+import 'basic_info_screen.dart'; // Import basic info screen
 
 const Color _primaryPurple = Color(0xff742B88);
 
@@ -37,15 +35,8 @@ class _registerscreenState extends State<registerscreen> {
   bool _otpVerified = false;
   bool _agreeToTerms = false;
 
-
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
-
-  late TextEditingController _passwordController;
-  late TextEditingController _confirmPasswordController;
-  late TextEditingController _mobileOrEmailController;
+  late TextEditingController _mobileController;
   late List<TextEditingController> _otpControllers;
-
 
   int _secondsRemaining = 30;
   late Timer _timer;
@@ -55,23 +46,14 @@ class _registerscreenState extends State<registerscreen> {
   @override
   void initState() {
     super.initState();
-    _passwordController = TextEditingController();
-    _confirmPasswordController = TextEditingController();
-    _mobileOrEmailController = TextEditingController();
+    _mobileController = TextEditingController();
     _otpControllers = List.generate(6, (index) => TextEditingController());
   }
 
-
   String _getMaskedContact(String input) {
-    if (input.contains('@')) {
-      int atIndex = input.indexOf('@');
-      if (atIndex <= 2) return input;
-      return input.substring(0, 2) + '***' + input.substring(atIndex);
-    } else {
-      if (input.length <= 3) return input;
-      String last3 = input.substring(input.length - 3);
-      return '+91******$last3';
-    }
+    if (input.length <= 3) return input;
+    String last3 = input.substring(input.length - 3);
+    return '+91******$last3';
   }
 
   void _startTimer() {
@@ -96,16 +78,14 @@ class _registerscreenState extends State<registerscreen> {
       _canResend = false;
     });
     _startTimer();
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('OTP has been resent')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('OTP has been resent')),
+    );
   }
 
   @override
   void dispose() {
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
-    _mobileOrEmailController.dispose();
+    _mobileController.dispose();
     for (var controller in _otpControllers) {
       controller.dispose();
     }
@@ -116,15 +96,31 @@ class _registerscreenState extends State<registerscreen> {
     super.dispose();
   }
 
-  Future<void> _verifyOtp() async {
+  // UI only - No API
+  void _sendOtp() {
+    // Show OTP screen
+    setState(() {
+      _showOtpScreen = true;
+    });
+    
+    // Start timer for resend
+    _startTimer();
+    
+    // Show success message
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('OTP sent successfully')),
+    );
+  }
+
+  // UI only - No API
+  void _verifyOtp() {
+    // Check if all OTP fields are filled
     bool isValid = true;
-    String otp = '';
     for (var controller in _otpControllers) {
       if (controller.text.isEmpty) {
         isValid = false;
         break;
       }
-      otp += controller.text;
     }
 
     if (!isValid) {
@@ -134,155 +130,64 @@ class _registerscreenState extends State<registerscreen> {
       return;
     }
 
-    const url = 'https://truebroker.in/web_new/api/m_api/index.php';
+    // Show OTP verification success
+    setState(() {
+      _otpVerified = true;
+    });
 
-    try {
-      final response = await http.post(
-        Uri.parse(url),
-        body: {
-          'type': '303',
-          'cid': '13051305',
-          'lati': '1113',
-          'longt': '5453',
-          'dev_id': '1234',
-          'mobile': _mobileOrEmailController.text,
-          'otp': otp,
-        },
-      );
+    // Cancel timer
+    _timer.cancel();
+    
+    // Show success message (no delay here)
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('OTP Verified Successfully')),
+    );
 
-      if (response.statusCode == 200) {
-        final responseBody = json.decode(response.body);
-        if (responseBody['status'] == true) {
-          setState(() {
-            _otpVerified = true;
-          });
-          _timer.cancel();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('OTP Verified Successfully')),
-          );
-
-          _navigationTimer = Timer(const Duration(seconds: 4), () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const loginpage()),
-            );
-          });
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                  responseBody['error_msg'] ?? 'OTP verification failed'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Server error: ${response.statusCode}'),
-            backgroundColor: Colors.red,
+    // Wait 2 seconds then navigate to BasicInfoScreen
+    _navigationTimer = Timer(const Duration(seconds: 2), () {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => BasicInfoScreen(
+            mobileNumber: _mobileController.text,
           ),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('An error occurred: $e'),
-          backgroundColor: Colors.red,
         ),
       );
-    }
-  }
-
-  Future<void> _registerUser() async {
-    const url = 'https://truebroker.in/web_new/api/m_api/index.php';
-
-    try {
-      final response = await http.post(
-        Uri.parse(url),
-        body: {
-          'type': '301',
-          'cid': '13051305',
-          'ln': '1113',
-          'lt': '5453',
-          'device_id': '1234',
-          'mobile': _mobileOrEmailController.text,
-          'password': _passwordController.text,
-          'c_password': _confirmPasswordController.text,
-        },
-      );
-
-      print('\n✅ [RESPONSE] Status Code: ${response.statusCode}');
-      print('📥 [RESPONSE] Body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final responseBody = json.decode(response.body);
-        if (responseBody['status'] == true) {
-          setState(() {
-            _showOtpScreen = true;
-          });
-          _startTimer();
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseBody['error_msg'] ?? 'Registration failed'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Server error: ${response.statusCode}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('An error occurred: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // final isDarkMode = theme.brightness == Brightness.dark; // Not strictly needed here
 
     return Scaffold(
-
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: _showOtpScreen && !_otpVerified
           ? AppBar(
-
-        backgroundColor: _primaryPurple,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => setState(() {
-            _showOtpScreen = false;
-            if (_timer.isActive) {
-              _timer.cancel();
-            }
-          }),
-        ),
-        title: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Text(
-            'OTP Verification',
-            style: TextStyle(
               backgroundColor: _primaryPurple,
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: MediaQuery.of(context).size.width * 0.050,
-            ),
-          ),
-        ),
-      )
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => setState(() {
+                  _showOtpScreen = false;
+                  if (_timer.isActive) {
+                    _timer.cancel();
+                  }
+                }),
+              ),
+              title: Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Text(
+                  'OTP Verification',
+                  style: TextStyle(
+                    backgroundColor: _primaryPurple,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: MediaQuery.of(context).size.width * 0.050,
+                  ),
+                ),
+              ),
+            )
           : null,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
@@ -297,7 +202,6 @@ class _registerscreenState extends State<registerscreen> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
-
     final bodyTextColor = theme.textTheme.bodyMedium?.color;
     final textFieldFillColor = isDarkMode ? theme.cardColor : Colors.white;
     final hintTextColor = isDarkMode ? Colors.grey[400] : Colors.black54;
@@ -308,7 +212,6 @@ class _registerscreenState extends State<registerscreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -354,7 +257,7 @@ class _registerscreenState extends State<registerscreen> {
           ),
           const SizedBox(height: 15),
           Text(
-            'Enter Below Details ',
+            'Enter Mobile Number',
             style: GoogleFonts.lato(
               fontSize: screenWidth * 0.04,
               color: _primaryPurple,
@@ -363,22 +266,29 @@ class _registerscreenState extends State<registerscreen> {
           ),
           const SizedBox(height: 24),
 
-
           TextFormField(
-            controller: _mobileOrEmailController,
+            controller: _mobileController,
             style: TextStyle(color: bodyTextColor),
+            keyboardType: TextInputType.phone,
+            maxLength: 10,
             decoration: InputDecoration(
-              labelText: 'Enter Mobile Number ',
+              labelText: 'Mobile Number',
               labelStyle: GoogleFonts.lato(
-                  fontSize: screenWidth * 0.04,
-                  color: hintTextColor),
+                fontSize: screenWidth * 0.04,
+                color: hintTextColor,
+              ),
+              prefix: const Padding(
+                padding: EdgeInsets.only(right: 8.0),
+                child: Text('+91', style: TextStyle(color: _primaryPurple)),
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
-                    color: isDarkMode ? Colors.white : const Color(0xFF4285F4)),
+                  color: isDarkMode ? Colors.white : const Color(0xFF4285F4),
+                ),
               ),
               filled: true,
               fillColor: textFieldFillColor,
@@ -389,115 +299,15 @@ class _registerscreenState extends State<registerscreen> {
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return 'Please enter your mobile';
+                return 'Please enter your mobile number';
+              }
+              if (value.length != 10) {
+                return 'Please enter valid 10-digit mobile number';
               }
               return null;
-            },
-          ),
-          const SizedBox(height: 16),
-
-          TextFormField(
-            controller: _passwordController,
-            obscureText: _obscurePassword,
-            style: TextStyle(color: bodyTextColor),
-            decoration: InputDecoration(
-              labelText: 'Enter Password',
-              labelStyle: GoogleFonts.lato(
-                  fontSize: screenWidth * 0.04,
-                  color: hintTextColor),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(
-                    color: isDarkMode ? Colors.white : const Color(0xFF4285F4)),
-              ),
-              filled: true,
-              fillColor: textFieldFillColor,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                  color: theme.iconTheme.color,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-              ),
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter a password';
-              }
-              final passwordRegex =
-              RegExp(r'^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&]).{6,}$');
-              if (!passwordRegex.hasMatch(value)) {
-                return 'Password must contain letters, numbers & special character';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
-
-
-          TextFormField(
-            controller: _confirmPasswordController,
-            obscureText: _obscureConfirmPassword,
-            style: TextStyle(color: bodyTextColor),
-            decoration: InputDecoration(
-              labelText: 'Confirm Password',
-              labelStyle: GoogleFonts.lato(
-                  fontSize: screenWidth * 0.04,
-                  color: hintTextColor),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(
-                    color: isDarkMode ? Colors.white : const Color(0xFF4285F4)),
-              ),
-              filled: true,
-              fillColor: textFieldFillColor,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscureConfirmPassword
-                      ? Icons.visibility_off
-                      : Icons.visibility,
-                  color: theme.iconTheme.color,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _obscureConfirmPassword = !_obscureConfirmPassword;
-                  });
-                },
-              ),
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter a confirm password';
-              }
-              if (value != _passwordController.text) {
-                return 'Passwords do not match';
-              }
-              return null;
-            },
-            onChanged: (value) {
-              _formKey.currentState?.validate();
             },
           ),
           const SizedBox(height: 8),
-
 
           Row(
             children: [
@@ -509,16 +319,16 @@ class _registerscreenState extends State<registerscreen> {
                   });
                 },
                 activeColor: _primaryPurple,
-                checkColor: isDarkMode
-                    ? Colors.black
-                    : Colors.white,
+                checkColor: isDarkMode ? Colors.black : Colors.white,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               GestureDetector(
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const Terms()),
+                    MaterialPageRoute(
+                      builder: (context) => const PrivacyPolicyScreen(),
+                    ),
                   );
                 },
                 child: Text(
@@ -534,13 +344,12 @@ class _registerscreenState extends State<registerscreen> {
           ),
           const SizedBox(height: 32),
 
-
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () {
                 if (_formKey.currentState!.validate() && _agreeToTerms) {
-                  _registerUser();
+                  _sendOtp();
                 } else if (!_agreeToTerms) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -557,39 +366,25 @@ class _registerscreenState extends State<registerscreen> {
                 ),
               ),
               child: Text(
-                'Proceed',
+                'Send OTP',
                 style: GoogleFonts.lato(fontSize: 16, color: Colors.white),
               ),
             ),
           ),
           SizedBox(height: screenHeight * 0.03),
 
-
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Expanded(
-                child: Divider(
-                  color: dividerColor,
-                  thickness: 1,
-                ),
-              ),
+              Expanded(child: Divider(color: dividerColor, thickness: 1)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10.0),
                 child: Text(
                   'or login with',
-                  style: TextStyle(
-                    color: hintTextColor,
-                    fontSize: 14.0,
-                  ),
+                  style: TextStyle(color: hintTextColor, fontSize: 14.0),
                 ),
               ),
-              Expanded(
-                child: Divider(
-                  color: dividerColor,
-                  thickness: 1,
-                ),
-              ),
+              Expanded(child: Divider(color: dividerColor, thickness: 1)),
             ],
           ),
           SizedBox(height: screenHeight * 0.02),
@@ -619,7 +414,9 @@ class _registerscreenState extends State<registerscreen> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => const loginpage()),
+                          MaterialPageRoute(
+                            builder: (context) => const loginpage(),
+                          ),
                         );
                       },
                       child: Text(
@@ -636,7 +433,7 @@ class _registerscreenState extends State<registerscreen> {
                 ],
               ),
             ),
-          )
+          ),
         ],
       ),
     );
@@ -652,30 +449,43 @@ class _registerscreenState extends State<registerscreen> {
     final otpFieldBorderColor = isDarkMode ? Colors.grey[600] : Colors.grey;
 
     if (_otpVerified) {
-      return Align(
-        alignment: Alignment.center,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Image.asset(
-              'assets/gif/tickbox.gif',
-              width: screenWidth * 0.4,
-              height: screenHeight * 0.2,
-              fit: BoxFit.contain,
-            ),
-            Text(
-              'OTP Verified!',
-              style: GoogleFonts.lato(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: _primaryPurple,
+      return Container(
+        color: Colors.white,
+        height: screenHeight * 0.9,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Image.asset(
+                'assets/gif/tickbox.gif',
+                width: screenWidth * 0.4,
+                height: screenHeight * 0.2,
+                fit: BoxFit.contain,
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'OTP Verified!',
+                style: GoogleFonts.lato(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: _primaryPurple,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Redirecting to next page...',
+                style: GoogleFonts.lato(
+                  fontSize: 16,
+                  color: Colors.grey,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
+
     return Column(
       children: [
         SizedBox(height: screenHeight * 0.02),
@@ -703,9 +513,8 @@ class _registerscreenState extends State<registerscreen> {
         const SizedBox(height: 10),
         Center(
           child: Text(
-            'Enter OTP sent to ${_getMaskedContact(_mobileOrEmailController.text)}',
-            style: TextStyle(
-                fontSize: 16, color: hintTextColor),
+            'Enter OTP sent to ${_getMaskedContact(_mobileController.text)}',
+            style: TextStyle(fontSize: 16, color: hintTextColor),
           ),
         ),
         const SizedBox(height: 30),
@@ -716,11 +525,10 @@ class _registerscreenState extends State<registerscreen> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: List.generate(6, (index) {
               return Expanded(
-
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 1.0),
                   child: SizedBox(
-                    height: screenWidth *   0.20,
+                    height: screenWidth * 0.20,
                     width: screenHeight * 0.30,
                     child: TextField(
                       controller: _otpControllers[index],
@@ -735,23 +543,27 @@ class _registerscreenState extends State<registerscreen> {
                       decoration: InputDecoration(
                         counterText: '',
                         filled: true,
-                        fillColor: theme.cardColor,
+                        fillColor: Colors.white,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                              color: otpFieldBorderColor!,
-                              width: 2),
+                            color: otpFieldBorderColor!,
+                            width: 2,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                              color: otpFieldBorderColor,
-                              width: 1),
+                            color: otpFieldBorderColor,
+                            width: 1,
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                              color: theme.primaryColor, width: 2),
+                            color: theme.primaryColor,
+                            width: 2,
+                          ),
                         ),
                       ),
                       onChanged: (value) {

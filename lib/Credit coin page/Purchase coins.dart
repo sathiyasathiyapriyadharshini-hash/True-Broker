@@ -1,8 +1,10 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../home screen/home page.dart';
 import 'purchase success.dart';
+import 'learn_page.dart';
 
 class CreditCoinPlansPage extends StatefulWidget {
   const CreditCoinPlansPage({Key? key}) : super(key: key);
@@ -38,16 +40,14 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
     );
   }
 
-  // --------------------------------------------------------------
-  //  THEME-AWARE TEXT BUILDER
-  // --------------------------------------------------------------
+  // Text using theme color
   TextStyle _textStyle({
     required double fontSize,
     FontWeight? fontWeight,
     Color? color,
   }) {
     final theme = Theme.of(context);
-    final baseColor = color ?? theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final baseColor = color ?? theme.textTheme.bodyLarge!.color!;
     return GoogleFonts.lato(
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -55,17 +55,8 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
     );
   }
 
-  // --------------------------------------------------------------
-  //  DETAIL ROW (now uses theme text color)
-  // --------------------------------------------------------------
   Widget _buildDetailRow(String title, String value) {
     final theme = Theme.of(context);
-    final titleColor = theme.brightness == Brightness.dark
-        ? Colors.white
-        : Colors.black;
-    final valueColor = theme.brightness == Brightness.dark
-        ? Colors.white70
-        : Colors.black87;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +67,7 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
             title,
             style: GoogleFonts.lato(
               fontSize: 16,
-              color: titleColor,
+              color: theme.colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -87,7 +78,7 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
             ":",
             style: TextStyle(
               fontSize: 16,
-              color: titleColor,
+              color: theme.colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -95,7 +86,10 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
         Expanded(
           child: Text(
             value,
-            style: GoogleFonts.lato(fontSize: 16, color: valueColor),
+            style: GoogleFonts.lato(
+              fontSize: 16,
+              color: theme.textTheme.bodyLarge!.color!,
+            ),
           ),
         ),
       ],
@@ -106,6 +100,7 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryPurple = theme.primaryColor;
+    final textColor = theme.textTheme.bodyLarge!.color!;
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
@@ -130,7 +125,7 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
         ),
         titleSpacing: 0,
       ),
-      bottomNavigationBar: const SizedBox.shrink(),
+
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -149,23 +144,22 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
                               'Get more coins for\npremium features',
                               style: _textStyle(
                                 fontSize: 18,
-                                color: Colors.black,
+                                fontWeight: FontWeight.w600,
+                                color: textColor,
                               ),
                             ),
-                            Image.asset(
-                              'assets/gif/business.gif',
-                              height: 52,
-                              width: 52,
-                            ),
+                            Image.asset('assets/gif/business.gif', height: 52, width: 52),
                           ],
                         ),
+
                         const SizedBox(height: 12),
+
+                        // Balance Card
                         Container(
                           height: 84,
                           decoration: BoxDecoration(
                             color: primaryPurple,
-                            borderRadius:
-                            const BorderRadius.all(Radius.circular(20)),
+                            borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -174,10 +168,8 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(
-                                    'Your Current Balance',
-                                    style: GoogleFonts.lato(color: Colors.white),
-                                  ),
+                                  Text('Your Current Balance',
+                                      style: GoogleFonts.lato(color: Colors.white)),
                                   Text(
                                     '$creditBalance Credit Coins',
                                     style: GoogleFonts.lato(
@@ -209,7 +201,9 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 6),
+
+                        const SizedBox(height: 10),
+
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
@@ -221,46 +215,54 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 6),
-
 
                         _buildPlanCard("Starter Pack", "250 Credit Coins", "₹ 1,000"),
                         _buildPlanCard("Plan 2000", "1000 Credit Coins", "₹ 2,000"),
                         _buildPlanCard("Mega Pack", "2500 Credit Coins", "₹ 3,000"),
 
                         const SizedBox(height: 16),
+
+                        // Learn link
                         Center(
                           child: RichText(
                             textAlign: TextAlign.center,
                             text: TextSpan(
-                              style: GoogleFonts.lato(
-                                fontSize: 14,
-                                color: primaryPurple,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              
-                              children: const [
+                              children: [
                                 TextSpan(
                                   text: "Coins never expire. ",
-                                  style: TextStyle(color: Colors.black),
+                                  style: GoogleFonts.lato(
+                                    color: textColor,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 TextSpan(
-                                  text: " Learn how to use your coins",
-                                  style: TextStyle(
+                                  text: "Learn how to use your coins",
+                                  style: GoogleFonts.lato(
+                                    color: Colors.blue,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.bold,
                                     decoration: TextDecoration.underline,
                                   ),
+                                  recognizer: TapGestureRecognizer()
+                                    ..onTap = () {
+                                      Navigator.push(context,
+                                        MaterialPageRoute(builder: (_) => LearnPage())
+                                      );
+                                    },
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        SizedBox(height: 120),
-                        SizedBox(height: showConfirmation ? 200 : 0),
+
+                        const SizedBox(height: 150),
+                        if (showConfirmation) const SizedBox(height: 200),
                       ],
                     ),
                   ),
                 ),
+
                 if (showConfirmation) _buildPurchaseConfirmation(),
               ],
             ),
@@ -272,7 +274,7 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
 
   Widget _buildPlanCard(String package, String coins, String price) {
     final theme = Theme.of(context);
-    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final textColor = theme.textTheme.bodyLarge!.color!;
 
     return Stack(
       children: [
@@ -283,41 +285,36 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
             borderRadius: BorderRadius.circular(20),
             side: BorderSide(color: Colors.grey.shade400, width: 1),
           ),
-          margin: const EdgeInsets.symmetric(vertical: 16, horizontal: 1),
-          child: Container(
-            margin: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+          margin: const EdgeInsets.symmetric(vertical: 16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  package,
-                  style: const TextStyle(
-                    color: Color(0xff1E8540),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
+                Text(package,
+                    style: GoogleFonts.lato(
+                      color: const Color(0xff1E8540),
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    )),
                 const SizedBox(height: 4),
-                Text(
-                  price,
-                  style: const TextStyle(
-                    color: Color(0xff742B88),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
+                Text(price,
+                    style: GoogleFonts.lato(
+                      color: const Color(0xff742B88),
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    )),
                 const SizedBox(height: 4),
-                Text(
-                  coins,
-                  style: const TextStyle(
-                    color: Color(0xffE67E22),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
+                Text(coins,
+                    style: GoogleFonts.lato(
+                      color: const Color(0xffE67E22),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    )),
+
                 const SizedBox(height: 12),
 
-
+                // Bullets
                 if (package == "Starter Pack") ...[
                   _buildSentence("Great For Trying Out Features"),
                   _buildSentence("No Expiration"),
@@ -337,23 +334,20 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
                 ],
 
                 const SizedBox(height: 12),
+
                 Center(
-                  child: SizedBox(
-                    width: 148,
-                    child: GestureDetector(
-                      onTap: () => _showPurchaseConfirmation(package, coins, price),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xff742B88),
-                          borderRadius: BorderRadius.circular(25),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Purchase',
-                          style: GoogleFonts.lato(color: Colors.white),
-                        ),
+                  child: GestureDetector(
+                    onTap: () => _showPurchaseConfirmation(package, coins, price),
+                    child: Container(
+                      width: 148,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xff742B88),
+                        borderRadius: BorderRadius.circular(25),
                       ),
+                      alignment: Alignment.center,
+                      child: Text('Purchase',
+                          style: GoogleFonts.lato(color: Colors.white)),
                     ),
                   ),
                 ),
@@ -362,13 +356,13 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
           ),
         ),
 
-
         if (package == "Plan 2000")
           Positioned(
             top: 8,
             right: 20,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xff1E8540),
                 borderRadius: BorderRadius.circular(12),
@@ -376,40 +370,36 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
               child: Text(
                 "Best Value",
                 style: GoogleFonts.lato(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+                    color: Colors.white, fontWeight: FontWeight.bold),
               ),
             ),
           ),
+
         if (package == "Plan 2000")
           Positioned(
             top: 60,
             right: 20,
-            child: Image.asset('assets/gif/bigsale.gif', height: 77, width: 80),
+            child: Image.asset('assets/gif/bigsale.gif',
+                height: 77, width: 80),
           ),
       ],
     );
   }
 
-  // --------------------------------------------------------------
-  //  SENTENCE ROW (uses theme text color)
-  // --------------------------------------------------------------
   Widget _buildSentence(String text) {
     final theme = Theme.of(context);
-    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Image.asset('assets/icons/tickcoin.png',
-              height: 16, width: 16, fit: BoxFit.contain),
+          Image.asset('assets/icons/tickcoin.png', height: 16, width: 16),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.lato(fontSize: 14, color: textColor),
+              style: GoogleFonts.lato(
+                  fontSize: 14, color: theme.textTheme.bodyLarge!.color!),
             ),
           ),
         ],
@@ -417,20 +407,10 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
     );
   }
 
-  // --------------------------------------------------------------
-  //  PURCHASE CONFIRMATION (theme-aware)
-  // --------------------------------------------------------------
   Widget _buildPurchaseConfirmation() {
     final theme = Theme.of(context);
     final primaryPurple = theme.primaryColor;
-    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
-
-    int selectedCoins = 0;
-    if (selectedCoin.contains("250")) selectedCoins = 250;
-    else if (selectedCoin.contains("1000")) selectedCoins = 1000;
-    else if (selectedCoin.contains("2500")) selectedCoins = 2500;
-
-    int newBalance = creditBalance + selectedCoins;
+    final textColor = theme.textTheme.bodyLarge!.color!;
 
     return Positioned(
       bottom: 120,
@@ -446,8 +426,7 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              spreadRadius: 2,
+              color: Colors.black.withOpacity(.2),
               blurRadius: 10,
               offset: const Offset(0, -3),
             ),
@@ -457,11 +436,15 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
           children: [
             Image.asset('assets/icons/Group.png', height: 76, width: 76),
             const SizedBox(height: 14),
-            Text(
-              "Confirm Purchase",
-              style: GoogleFonts.lato(color: primaryPurple, fontSize: 18),
-            ),
-            const SizedBox(height: 15),
+
+            Text("Confirm Purchase",
+                style: GoogleFonts.lato(
+                  color: primaryPurple,
+                  fontSize: 18,
+                )),
+
+            const SizedBox(height: 20),
+
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
@@ -469,52 +452,48 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
                 style: GoogleFonts.lato(color: textColor),
               ),
             ),
-            const SizedBox(height: 15),
+
+            const SizedBox(height: 12),
+
             _buildDetailRow("Package", selectedPackage),
-            const SizedBox(height: 8),
             _buildDetailRow("Coin", selectedCoin),
-            const SizedBox(height: 8),
             _buildDetailRow("Price", selectedPrice),
 
-            // NEW BALANCE BOX
             const SizedBox(height: 20),
+
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: theme.brightness == Brightness.dark
                     ? Colors.grey[800]
-                    : Colors.grey[100],
+                    : Colors.grey[200],
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: 
-              RichText(
-  textAlign: TextAlign.center,
-  text: TextSpan(
-    style: GoogleFonts.lato(
-      fontSize: 14,
-      color: textColor,
-      fontWeight: FontWeight.w500,
-    ),
-    children: [
-      const TextSpan(
-        text: "Your new token balance will be: ",
-      ),
-      TextSpan(
-        text: "$newBalance",
-        style: GoogleFonts.lato(
-          fontSize: 16,
-          color: textColor,
-          fontWeight: FontWeight.w900,   // ← ONLY THIS VALUE IS BOLD
-        ),
-      ),
-    ],
-  ),
-)
-
+              child: RichText(
+                textAlign: TextAlign.center,
+                text: TextSpan(
+                  style: GoogleFonts.lato(
+                    color: textColor,
+                    fontSize: 14,
+                  ),
+                  children: [
+                    const TextSpan(text: "Your new token balance will be: "),
+                    TextSpan(
+                      text: "${creditBalance + _extractCoins(selectedCoin)}",
+                      style: GoogleFonts.lato(
+                        color: textColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
 
-            const SizedBox(height: 25),
+            const SizedBox(height: 20),
+
             Row(
               children: [
                 Expanded(
@@ -529,13 +508,15 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
                       "Confirm Purchase",
                       style: GoogleFonts.lato(
                         color: Colors.white,
-                        fontWeight: FontWeight.bold,
                         fontSize: 16,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ),
+
                 const SizedBox(width: 12),
+
                 Expanded(
                   flex: 2,
                   child: ElevatedButton(
@@ -548,8 +529,8 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
                       "Cancel",
                       style: GoogleFonts.lato(
                         color: Colors.white,
-                        fontWeight: FontWeight.bold,
                         fontSize: 16,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
@@ -560,5 +541,12 @@ class _CreditCoinPlansPageState extends State<CreditCoinPlansPage> {
         ),
       ),
     );
+  }
+
+  int _extractCoins(String txt) {
+    if (txt.contains("2500")) return 2500;
+    if (txt.contains("1000")) return 1000;
+    if (txt.contains("250")) return 250;
+    return 0;
   }
 }

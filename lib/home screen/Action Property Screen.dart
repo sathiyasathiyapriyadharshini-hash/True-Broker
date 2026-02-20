@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../Add property/List property screen.dart';
 import '../home screen/filter screen.dart';
 
 class ActionPropertyScreen extends StatefulWidget {
-  final String actionType; // Buy, Sell, Rent, Lease
+  final String actionType;
 
   const ActionPropertyScreen({super.key, required this.actionType});
 
@@ -17,8 +18,9 @@ class ActionPropertyScreen extends StatefulWidget {
 class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  late stt.SpeechToText _speechToText;
+  bool _speechEnabled = false;
 
-  // For animated search hints (matching Home Screen)
   final List<String> searchHints = const [
     'Near by land in Coimbatore...',
     'Search property by location...',
@@ -31,6 +33,7 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
   @override
   void initState() {
     super.initState();
+    _initSpeech();
 
     _hintTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       setState(() {
@@ -39,39 +42,69 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
     });
   }
 
+  void _initSpeech() async {
+    _speechToText = stt.SpeechToText();
+    _speechEnabled = await _speechToText.initialize();
+    setState(() {});
+  }
+
+  void _startListening() async {
+    if (_speechEnabled) {
+      await _speechToText.listen(
+        onResult: (result) {
+          setState(() {
+            _searchController.text = result.recognizedWords;
+          });
+        },
+      );
+    }
+  }
+
+  void _stopListening() async {
+    await _speechToText.stop();
+    setState(() {});
+  }
+
   @override
   void dispose() {
     _hintTimer.cancel();
     _searchController.dispose();
     _focusNode.dispose();
+    if (_speechToText.isListening) _speechToText.stop();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final size = MediaQuery.of(context).size;
-    final double screenWidth = size.width;
-    final double screenHeight = size.height;
 
-    const Color primaryColor = Color(0xff742B88);
-    const Color textColor = Colors.black;
+    final primaryColor = theme.primaryColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final cardColor = theme.cardColor; // ⭐ SAME AS HOME SCREEN
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      drawer: const filterscreen(),
       appBar: AppBar(
         backgroundColor: primaryColor,
         title: Text(
           "${widget.actionType} Properties",
           style: GoogleFonts.lato(color: Colors.white),
         ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
 
-      drawer: const filterscreen(),
-
+      // BODY
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // TOP HEADER SECTION
+
+            // HEADER
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -83,15 +116,17 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
                         Text(
                           "Find Your",
                           style: GoogleFonts.lato(
-                            fontSize: screenWidth * 0.045,
+                            fontSize: size.width * 0.045,
                             fontWeight: FontWeight.bold,
+                            color: textColor,
                           ),
                         ),
                         Text(
                           "${widget.actionType} Property",
                           style: GoogleFonts.lato(
-                            fontSize: screenWidth * 0.045,
+                            fontSize: size.width * 0.045,
                             fontWeight: FontWeight.bold,
+                            color: textColor,
                           ),
                         ),
                       ],
@@ -110,10 +145,6 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xff1E8540),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: screenWidth * 0.03,
-                        vertical: screenHeight * 0.01,
-                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -123,7 +154,7 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
                         Text(
                           "Add Property",
                           style: GoogleFonts.lato(
-                            fontSize: screenWidth * 0.035,
+                            fontSize: size.width * 0.035,
                             color: Colors.white,
                           ),
                         ),
@@ -136,16 +167,17 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
               ),
             ),
 
-            // SEARCH BAR (EXACT HOME UI)
+            // ⭐ SEARCH BAR — EXACT HOME SCREEN UI
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: size.width * 0.04),
               child: Row(
                 children: [
                   Expanded(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+                      height: 50,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       decoration: BoxDecoration(
-                        border: Border.all(color: primaryColor),
+                        border: Border.all(color: primaryColor, width: 1.4),
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: Row(
@@ -154,58 +186,45 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
                             child: TextField(
                               controller: _searchController,
                               focusNode: _focusNode,
-                              maxLines: 6,
-                              minLines: 1,
                               style: TextStyle(
                                 color: textColor,
-                                fontSize: screenWidth * 0.04,
+                                fontSize: size.width * 0.038,
                               ),
                               decoration: InputDecoration(
                                 hintText: searchHints[_currentHintIndex],
                                 hintStyle: GoogleFonts.lato(
-                                  color: Colors.black,
-                                  fontSize: screenWidth * 0.03,
+                                  color: textColor.withOpacity(0.65),
+                                  fontSize: size.width * 0.035,
                                 ),
                                 border: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(
-                                  vertical: screenHeight * 0.01,
-                                  horizontal: 15,
-                                ),
                               ),
                             ),
                           ),
 
-                          // MIC BUTTON (STATIC NO STT HERE)
+                          // MIC BUTTON
                           IconButton(
-                            icon: Image.asset(
-                              'assets/icons/micbutton.png',
-                              width: 20,
-                              height: 24,
-                              color: primaryColor,
+                            icon: Icon(
+                              _speechToText.isListening
+                                  ? Icons.mic
+                                  : Icons.mic_none,
+                              color: _speechToText.isListening
+                                  ? Colors.red
+                                  : primaryColor,
                             ),
-                            onPressed: () {},
+                            onPressed: () {
+                              _speechToText.isListening
+                                  ? _stopListening()
+                                  : _startListening();
+                            },
                           ),
 
-                          // SEARCH ICON
-                          GestureDetector(
-                            onTap: () => _focusNode.requestFocus(),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                              child: Image.asset(
-                                'assets/icons/search.png',
-                                width: 20,
-                                height: 24,
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(width: 4),
+                          Icon(Icons.search, color: primaryColor, size: 24),
                         ],
                       ),
                     ),
                   ),
 
-                  // FILTER ICON
+                  // FILTER BUTTON
                   Builder(
                     builder: (context) => IconButton(
                       icon: Image.asset(
@@ -225,7 +244,7 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
 
             const SizedBox(height: 20),
 
-            // AVAILABLE PROPERTIES TITLE
+            // TITLE
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Text(
@@ -233,11 +252,12 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
                 style: GoogleFonts.lato(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
+                  color: textColor,
                 ),
               ),
             ),
 
-            // STATIC PROPERTY LIST
+            // ⭐ LIST VIEW WITH DARK MODE FIX
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -247,38 +267,57 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Container(
-                    height: 120,
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
+                      color: cardColor, // ⭐ DARK MODE COMPATIBLE
                       borderRadius: BorderRadius.circular(12),
-                      color: Colors.white,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.grey.withOpacity(0.2),
+                          color: Colors.black.withOpacity(0.10),
                           blurRadius: 5,
                           offset: const Offset(0, 3),
-                        )
+                        ),
                       ],
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 120,
-                          decoration: BoxDecoration(
-                            image: const DecorationImage(
-                              image: AssetImage("assets/home.jpg"),
-                              fit: BoxFit.cover,
-                            ),
-                            borderRadius: BorderRadius.circular(12),
+                        // IMAGE
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            "assets/home.jpg",
+                            width: 100,
+                            height: 100,
+                            fit: BoxFit.cover,
                           ),
                         ),
+
                         const SizedBox(width: 10),
+
+                        // TEXT
                         Expanded(
-                          child: Text(
-                            "${widget.actionType} Property ${index + 1}",
-                            style: GoogleFonts.lato(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "${widget.actionType} Property ${index + 1}",
+                                style: GoogleFonts.lato(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                "Sample description for property ${index + 1}",
+                                style: GoogleFonts.lato(
+                                  fontSize: 13,
+                                  color: textColor.withOpacity(0.8),
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              )
+                            ],
                           ),
                         ),
                       ],
@@ -287,6 +326,8 @@ class _ActionPropertyScreenState extends State<ActionPropertyScreen> {
                 );
               },
             ),
+
+            const SizedBox(height: 30),
           ],
         ),
       ),

@@ -13,11 +13,11 @@ class PurchaseSuccessScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: theme.scaffoldBackgroundColor,
+        backgroundColor: Colors.white,
         elevation: 0,
       ),
       bottomNavigationBar: const SizedBox.shrink(),
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: Colors.white,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -35,9 +35,9 @@ class PurchaseSuccessScreen extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               "Purchased Successfully!",
-              style: GoogleFonts.lato(
-                color: primaryPurple,
-                fontSize: 30,
+              style: GoogleFonts.lumanosimo(
+                color: primaryPurple,                
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
             ),

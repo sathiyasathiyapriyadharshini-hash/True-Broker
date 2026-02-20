@@ -8,7 +8,6 @@ class Message {
   Message(this.text, this.isUser);
 }
 
-
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
@@ -21,9 +20,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final List<Message> _messages = [];
   bool _isLoading = false;
 
-
-  static const String _apiKey = 'AIzaSyCczoRdaKOh_RXraa-lroYvg7ehQ3gqqPA';
-
+  static const String _apiKey = 'AIzaSyBf6JMr-VBXfzCDM9jwQik3wVtQdafupiU';
 
   late final GenerativeModel _model;
   late final ChatSession _chat;
@@ -31,7 +28,6 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-
     _model = GenerativeModel(model: 'gemini-2.5-flash', apiKey: _apiKey);
     _chat = _model.startChat();
   }
@@ -42,13 +38,11 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-
   void _sendMessage() async {
     final userMessage = _controller.text.trim();
     _controller.clear();
 
     if (userMessage.isEmpty || _isLoading) return;
-
 
     setState(() {
       _messages.insert(0, Message(userMessage, true));
@@ -72,13 +66,11 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chatbot',style: TextStyle(fontSize: 18,color: Colors.white),),
-        titleSpacing: 0,
+        title: const Text('Chatbot', style: TextStyle(fontSize: 18, color: Colors.white)),
         backgroundColor: Color(0xff742B88),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -87,7 +79,6 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: <Widget>[
-
           Expanded(
             child: ListView.builder(
               reverse: true,
@@ -102,14 +93,14 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: EdgeInsets.all(8.0),
               child: LinearProgressIndicator(),
             ),
-          const Divider(height: 1.0),
+
+          const Divider(height: 1.0), // 👈 Divider added back
 
           _buildTextComposer(),
         ],
       ),
     );
   }
-
 
   Widget _buildMessageBubble(Message message) {
     return Align(
@@ -120,7 +111,6 @@ class _ChatScreenState extends State<ChatScreen> {
         decoration: BoxDecoration(
           color: message.isUser ? Colors.blueAccent : Colors.grey[300],
           borderRadius: BorderRadius.circular(15),
-
         ),
         child: Text(
           message.text,
@@ -133,29 +123,30 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildTextComposer() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8.0),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              onSubmitted: (_) => _sendMessage(),
-              decoration: const InputDecoration.collapsed(
-                hintText: 'Send a message',
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6.0),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                onSubmitted: (_) => _sendMessage(),
+                decoration: const InputDecoration(
+                  hintText: 'Send a message...',
+                  border: InputBorder.none,        
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
               ),
-              enabled: !_isLoading,
             ),
-          ),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4.0),
-            child: IconButton(
+            IconButton(
               icon: const Icon(Icons.send),
               onPressed: _isLoading ? null : _sendMessage,
               color: Colors.blueAccent,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,8 +1,8 @@
+// lib/home screen/home_page.dart
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:speech_to_text/speech_recognition_result.dart';
 
@@ -17,10 +17,10 @@ import '../Credit coin page/Purchase coins.dart';
 import '../Message page/chat_list.dart';
 import '../bottomnavigation bar/custom_bottom_navigation_bar.dart';
 import '../location screen/location page.dart';
+import 'Action Property Screen.dart';
 import 'Detail screen.dart';
 import 'categories screen.dart';
 import 'filter screen.dart';
-
 
 Color getTagColor(String tag) {
   switch (tag) {
@@ -30,13 +30,10 @@ Color getTagColor(String tag) {
       return const Color(0xff64B5F6);
     case "FOR LEASE":
       return const Color(0xffFF9800);
-    case "FOR SELL":
-      return const Color(0xffE57373);
     default:
       return Colors.grey;
   }
 }
-
 
 class Homescreen extends StatefulWidget {
   const Homescreen({super.key});
@@ -59,36 +56,31 @@ class _HomescreenState extends State<Homescreen> {
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
-        onWillPop: () async {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => Homescreen()),
-                (route) => false,
-          );
-          return false;
-        },
-        child: Scaffold(
-          drawerEnableOpenDragGesture: false,
-          drawer: const filterscreen(),
-          extendBody: true,
-          body: IndexedStack(
-            index: _currentIndex,
-            children: _screens,
-          ),
-          bottomNavigationBar: _currentIndex == 2
-              ? const SizedBox.shrink()
-              : SmartBottomBar(
-            currentIndex: _currentIndex,
-            onTap: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-          ),
-        ));
+      onWillPop: () async {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const Homescreen()),
+          (route) => false,
+        );
+        return false;
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: IndexedStack(index: _currentIndex, children: _screens),
+        bottomNavigationBar: _currentIndex == 2
+            ? const SizedBox.shrink()
+            : SmartBottomBar(
+                currentIndex: _currentIndex,
+                onTap: (index) {
+                  setState(() {
+                    _currentIndex = index;
+                  });
+                },
+              ),
+      ),
+    );
   }
 }
-
 
 class HomeContent extends StatefulWidget {
   const HomeContent({super.key});
@@ -104,11 +96,8 @@ class _HomeContentState extends State<HomeContent> {
   bool _speechEnabled = false;
   final TextEditingController _searchController = TextEditingController();
 
-  // Add this variable to store selected location
-  String? _selectedLocation;
-
   final List<String> _imageAssets = [
-    'assets/banner1.png',
+    'assets/banner_home.png',
     'assets/banner2.png',
     'assets/banner3.png',
   ];
@@ -119,7 +108,6 @@ class _HomeContentState extends State<HomeContent> {
   final int _imageCount = 3;
 
   String _selectedAction = 'Buy';
-
   String propertyTag = "FOR SALE";
 
   final List<String> searchHints = const [
@@ -131,6 +119,12 @@ class _HomeContentState extends State<HomeContent> {
   late Timer _hintTimer;
 
   String _selectedFeedback = '';
+
+  // Theme-based colors (set inside build)
+  late Color textColor;
+  late Color primaryColor;
+  late Color bgColor;
+  late Color cardColor;
 
   @override
   void initState() {
@@ -170,9 +164,13 @@ class _HomeContentState extends State<HomeContent> {
       barrierDismissible: false,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: Text("Listening...",
-              style: GoogleFonts.lato(
-                  fontWeight: FontWeight.bold, color: const Color(0xff742B88))),
+          title: Text(
+            "Listening...",
+            style: GoogleFonts.lato(
+              fontWeight: FontWeight.bold,
+              color: const Color(0xff742B88),
+            ),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -188,9 +186,13 @@ class _HomeContentState extends State<HomeContent> {
                 onPressed: () {
                   _stopListening();
                 },
-                child: Text("STOP",
-                    style: GoogleFonts.lato(
-                        color: Colors.red, fontWeight: FontWeight.bold)),
+                child: Text(
+                  "STOP",
+                  style: GoogleFonts.lato(
+                    color: Colors.red,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ],
           ),
@@ -228,6 +230,42 @@ class _HomeContentState extends State<HomeContent> {
     }
   }
 
+  void _showAndHideThankYouMessage() {
+    // Use current cardColor (derived from theme) for snackBar background
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            'Thank you for your feedback!',
+            style: GoogleFonts.lato(
+              color: const Color(0xff742B88), // Violet text
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        backgroundColor: cardColor,
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: const Color(0xff742B88).withOpacity(0.3),
+            width: 1,
+          ),
+        ),
+        elevation: 6,
+        margin: EdgeInsets.only(
+          bottom: MediaQuery.of(context).size.height * 0.1,
+          left: 20,
+          right: 20,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _timer.cancel();
@@ -238,8 +276,11 @@ class _HomeContentState extends State<HomeContent> {
     super.dispose();
   }
 
-  Widget _buildActionButton(BuildContext context,
-      {required String icon, required String label}) {
+  Widget _buildActionButton(
+    BuildContext context, {
+    required String icon,
+    required String label,
+  }) {
     final size = MediaQuery.of(context).size;
     final bool isSelected = _selectedAction == label;
     const Color primaryPurple = Color(0xff742B88);
@@ -252,24 +293,28 @@ class _HomeContentState extends State<HomeContent> {
       onTap: () {
         setState(() {
           _selectedAction = label;
+          // Change property tag based on selection
+          switch (label) {
+            case 'Buy':
+              propertyTag = "FOR SALE";
+              break;
+            case 'Rent':
+              propertyTag = "FOR RENT";
+              break;
+            case 'Lease':
+              propertyTag = "FOR LEASE";
+              break;
+            
+          }
         });
 
-        // Show a message instead of navigating
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Selected: $label'),
-            duration: const Duration(seconds: 1),
-            backgroundColor: primaryPurple,
+        // Navigate to ActionPropertyScreen
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ActionPropertyScreen(actionType: label),
           ),
         );
-
-        // TODO: Uncomment this when you create ActionPropertyScreen
-        // Navigator.push(
-        //   context,
-        //   MaterialPageRoute(
-        //     builder: (context) => ActionPropertyScreen(actionType: label),
-        //   ),
-        // );
       },
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -315,23 +360,32 @@ class _HomeContentState extends State<HomeContent> {
     final TextStyle labelStyle = GoogleFonts.lato(
       fontSize: 12,
       fontWeight: FontWeight.w500,
-      color: Colors.black54,
+      color: textColor,
     );
 
     const Color primaryPurple = Color(0xff742B88);
     const double emojiSize = 32.0;
 
     void onRatingSelected(String label) {
+      // 1. Hide feedback section
       setState(() {
         _selectedFeedback = label;
-        print('Feedback selected: $label');
       });
+
+      // 2. Show thank you popup
+      _showAndHideThankYouMessage();
     }
 
     final bool disableOthers = _selectedFeedback.isNotEmpty;
 
+    // Use local theme when needed
+    final localTheme = Theme.of(context);
+
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: size.width * 0.04, vertical: 20),
+      padding: EdgeInsets.symmetric(
+        horizontal: size.width * 0.04,
+        vertical: 20,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -341,7 +395,7 @@ class _HomeContentState extends State<HomeContent> {
             style: GoogleFonts.lato(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: Colors.black,
+              color: textColor,
             ),
           ),
           const SizedBox(height: 5),
@@ -350,7 +404,7 @@ class _HomeContentState extends State<HomeContent> {
             textAlign: TextAlign.center,
             style: GoogleFonts.lato(
               fontSize: 14,
-              color: Colors.black87,
+              color: textColor.withOpacity(0.85),
             ),
           ),
           Row(
@@ -368,10 +422,7 @@ class _HomeContentState extends State<HomeContent> {
               Text(
                 '   the Best',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.lato(
-                  fontSize: 14,
-                  color: Colors.black,
-                ),
+                style: GoogleFonts.lato(fontSize: 14, color: textColor),
               ),
             ],
           ),
@@ -380,7 +431,7 @@ class _HomeContentState extends State<HomeContent> {
             padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 10),
             width: size.width * 0.9,
             decoration: BoxDecoration(
-              color: Colors.grey.shade300.withOpacity(0.5),
+              color: localTheme.dividerColor.withOpacity(0.12),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -436,17 +487,20 @@ class _HomeContentState extends State<HomeContent> {
     final double screenWidth = size.width;
     final double screenHeight = size.height;
 
-    const Color primaryColor = Color(0xff742B88);
-    const Color textColor = Colors.black;
+    final theme = Theme.of(context);
+
+    primaryColor = theme.primaryColor;
+    textColor = theme.textTheme.bodyMedium?.color ?? Colors.white;
+    cardColor = theme.cardColor;
+    bgColor = theme.scaffoldBackgroundColor;
 
     int activeDotIndex = _currentPage % _imageCount;
 
     return Scaffold(
       drawerEnableOpenDragGesture: false,
       drawer: const filterscreen(),
-
       resizeToAvoidBottomInset: false,
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       appBar: AppBar(
         backgroundColor: primaryColor,
         title: Column(
@@ -454,28 +508,25 @@ class _HomeContentState extends State<HomeContent> {
             Text(
               "Welcome",
               style: GoogleFonts.lato(
-                color: Colors.white,
+                color: Colors.white, // ✅ ALWAYS WHITE
                 fontSize: screenWidth * 0.040,
               ),
             ),
             Text(
               "Karthick",
               style: GoogleFonts.lato(
-                color: Colors.white,
+                color: Colors.white, // ✅ ALWAYS WHITE
                 fontSize: screenWidth * 0.050,
                 fontWeight: FontWeight.bold,
               ),
             ),
           ],
         ),
+
         leading: Padding(
           padding: const EdgeInsets.all(2),
           child: IconButton(
-            icon: Image.asset(
-              'assets/icons/view.png',
-              width: 100,
-              height: 100,
-            ),
+            icon: Image.asset('assets/icons/view.png'),
             onPressed: () {
               Navigator.push(
                 context,
@@ -484,73 +535,34 @@ class _HomeContentState extends State<HomeContent> {
             },
           ),
         ),
-        actions: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Location section with icon and text below
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: const Icon(Icons.location_on,
-                        color: Colors.white, size: 24),
-                    onPressed: () async {
-                      final result = await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) => const LocationScreen()),
-                      );
 
-                      if (result != null && result is String) {
-                        setState(() {
-                          _selectedLocation = result;
-                        });
-                      }
-                    },
-                  ),
-                  if (_selectedLocation != null)
-                    Container(
-                      constraints: BoxConstraints(maxWidth: screenWidth * 0.2),
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        _selectedLocation!.length > 12
-                            ? '${_selectedLocation!.substring(0, 12)}...'
-                            : _selectedLocation!,
-                        style: GoogleFonts.lato(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w400,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                ],
-              ),
-              SizedBox(width: screenWidth * 0.02),
-              IconButton(
-                visualDensity: VisualDensity.standard,
-                icon: const Icon(Icons.notifications,
-                    color: Colors.white, size: 25),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const Notificationscreen(),
-                    ),
-                  );
-                },
-              ),
-            ],
+        // 🔥 FORCE WHITE ICONS
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.location_on, color: Colors.white, size: 25),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => LocationScreen()),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(
+              Icons.notifications,
+              color: Colors.white,
+              size: 25,
+            ),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const Notificationscreen(),
+                ),
+              );
+            },
           ),
         ],
-        titleSpacing: 2,
       ),
       body: Stack(
         children: [
@@ -604,7 +616,7 @@ class _HomeContentState extends State<HomeContent> {
                                   context,
                                   MaterialPageRoute(
                                     builder: (context) =>
-                                    const ListYourPropertyPage(),
+                                        const ListYourPropertyPage(),
                                   ),
                                 );
                               },
@@ -625,12 +637,11 @@ class _HomeContentState extends State<HomeContent> {
                                     "Add Property",
                                     style: GoogleFonts.lato(
                                       fontSize: screenWidth * 0.035,
-                                      color: Colors.white,
+                                      color: cardColor,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  const Icon(Icons.add,
-                                      color: Colors.white, size: 18),
+                                  Icon(Icons.add, color: cardColor, size: 18),
                                 ],
                               ),
                             ),
@@ -642,10 +653,16 @@ class _HomeContentState extends State<HomeContent> {
                         children: [
                           Expanded(
                             child: Container(
+                              height: 50,
+                              clipBehavior: Clip.hardEdge,
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 2, vertical: 3),
+                                horizontal: 8,
+                              ),
                               decoration: BoxDecoration(
-                                border: Border.all(color: primaryColor),
+                                border: Border.all(
+                                  color: primaryColor,
+                                  width: 1.4,
+                                ),
                                 borderRadius: BorderRadius.circular(30),
                               ),
                               child: Row(
@@ -654,53 +671,54 @@ class _HomeContentState extends State<HomeContent> {
                                     child: TextField(
                                       controller: _searchController,
                                       focusNode: _focusNode,
-                                      maxLines: 6,
-                                      minLines: 1,
-                                      keyboardType: TextInputType.text,
                                       style: TextStyle(
-                                          color: textColor,
-                                          fontSize: screenWidth * 0.04),
+                                        color: textColor,
+                                        fontSize: screenWidth * 0.038,
+                                      ),
                                       decoration: InputDecoration(
-                                        hintText: searchHints[_currentHintIndex],
+                                        hintText:
+                                            searchHints[_currentHintIndex],
                                         hintStyle: GoogleFonts.lato(
-                                          color: Colors.black,
-                                          fontSize: screenWidth * 0.03,
+                                          color: textColor.withOpacity(0.65),
+                                          fontSize: screenWidth * 0.035,
                                         ),
                                         border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        disabledBorder: InputBorder.none,
+                                        filled: true,
+                                        fillColor: Colors.transparent,
                                         contentPadding: EdgeInsets.symmetric(
-                                          vertical: screenHeight * 0.01,
-                                          horizontal: 15,
+                                          vertical: 12,
+                                          horizontal: 5,
                                         ),
                                       ),
                                     ),
                                   ),
                                   IconButton(
-                                    icon: Image.asset(
-                                      'assets/icons/micbutton.png',
-                                      width: 20,
-                                      height: 24,
+                                    icon: Icon(
+                                      _speechToText.isListening
+                                          ? Icons.mic
+                                          : Icons.mic_none,
                                       color: _speechToText.isListening
                                           ? Colors.red
                                           : primaryColor,
+                                      size: 26,
                                     ),
-                                    onPressed:
-                                    _speechEnabled ? _startListening : null,
+                                    onPressed: _speechEnabled
+                                        ? _startListening
+                                        : null,
                                   ),
-                                  GestureDetector(
-                                    onTap: () {
-                                      _focusNode.requestFocus();
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8.0),
-                                      child: Image.asset(
-                                        'assets/icons/search.png',
-                                        width: 20,
-                                        height: 24,
-                                      ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                    ),
+                                    child: Icon(
+                                      Icons.search,
+                                      size: 24,
+                                      color: primaryColor,
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
                                 ],
                               ),
                             ),
@@ -724,16 +742,17 @@ class _HomeContentState extends State<HomeContent> {
                       Text(
                         'What are you looking for?',
                         style: GoogleFonts.lato(
-                            fontSize: 17,
-                            color: Colors.black,
-                            fontWeight: FontWeight.bold),
+                          fontSize: 17,
+                          color: textColor,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Container(
                         height: screenHeight * 0.18,
                         width: screenWidth * 0.9,
                         decoration: BoxDecoration(
-                          color: Color(0xff742B88),
+                          color: const Color(0xff742B88),
                           borderRadius: BorderRadius.circular(15),
                           boxShadow: [
                             BoxShadow(
@@ -747,14 +766,22 @@ class _HomeContentState extends State<HomeContent> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            _buildActionButton(context,
-                                icon: 'assets/icons/buy.png', label: 'Buy'),
-                            _buildActionButton(context,
-                                icon: 'assets/icons/sell.png', label: 'Sell'),
-                            _buildActionButton(context,
-                                icon: 'assets/icons/rent.png', label: 'Rent'),
-                            _buildActionButton(context,
-                                icon: 'assets/icons/rent.png', label: 'Lease'),
+                            _buildActionButton(
+                              context,
+                              icon: 'assets/icons/buy.png',
+                              label: 'Buy',
+                            ),
+                            
+                            _buildActionButton(
+                              context,
+                              icon: 'assets/icons/rent.png',
+                              label: 'Rent',
+                            ),
+                            _buildActionButton(
+                              context,
+                              icon: 'assets/icons/rent.png',
+                              label: 'Lease',
+                            ),
                           ],
                         ),
                       ),
@@ -776,10 +803,12 @@ class _HomeContentState extends State<HomeContent> {
                                 _currentPage = index;
                               });
                               if (index == _imageCount) {
-                                Future.delayed(const Duration(milliseconds: 400),
-                                        () {
-                                      if (mounted) _pageController.jumpToPage(0);
-                                    });
+                                Future.delayed(
+                                  const Duration(milliseconds: 400),
+                                  () {
+                                    if (mounted) _pageController.jumpToPage(0);
+                                  },
+                                );
                               }
                             },
                             itemBuilder: (context, index) {
@@ -799,7 +828,7 @@ class _HomeContentState extends State<HomeContent> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: List.generate(
                             _imageCount,
-                                (index) => AnimatedContainer(
+                            (index) => AnimatedContainer(
                               duration: const Duration(milliseconds: 300),
                               margin: const EdgeInsets.symmetric(horizontal: 4),
                               height: 8,
@@ -823,11 +852,17 @@ class _HomeContentState extends State<HomeContent> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "On going Projects for Sale",
+                        "On going Projects for ${_selectedAction == 'Buy'
+                            ? 'Sale'
+                            : _selectedAction == 'Rent'
+                            ? 'Rent'
+                            : _selectedAction == 'Lease'
+                            ? 'Lease'
+                            : 'Sale'}",
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                          color: textColor,
                         ),
                       ),
                       const SizedBox(height: 15),
@@ -848,7 +883,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                             const SizedBox(width: 16),
                             PropertyCard(
@@ -863,7 +898,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                             const SizedBox(width: 16),
                             PropertyCard(
@@ -878,7 +913,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                           ],
                         ),
@@ -905,7 +940,7 @@ class _HomeContentState extends State<HomeContent> {
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                          color: textColor,
                         ),
                       ),
                       const SizedBox(height: 15),
@@ -926,7 +961,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                             const SizedBox(width: 16),
                             PropertyCard(
@@ -941,7 +976,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                             const SizedBox(width: 16),
                             PropertyCard(
@@ -956,7 +991,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                           ],
                         ),
@@ -967,7 +1002,9 @@ class _HomeContentState extends State<HomeContent> {
                 ),
                 Container(
                   padding: EdgeInsets.symmetric(
-                      horizontal: screenWidth * 0.06, vertical: 8),
+                    horizontal: screenWidth * 0.06,
+                    vertical: 8,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -976,7 +1013,7 @@ class _HomeContentState extends State<HomeContent> {
                         style: GoogleFonts.lato(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          color: textColor.withOpacity(0.8),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -985,11 +1022,17 @@ class _HomeContentState extends State<HomeContent> {
                         child: ListView(
                           scrollDirection: Axis.horizontal,
                           children: [
-                            _buildCityCircle("assets/dindigul.jpeg", "Dindigul"),
+                            _buildCityCircle(
+                              "assets/dindigul.jpeg",
+                              "Dindigul",
+                            ),
                             SizedBox(width: screenWidth * 0.04),
                             _buildCityCircle("assets/madurai.png", "Madurai"),
                             SizedBox(width: screenWidth * 0.04),
-                            _buildCityCircle("assets/thanjavur.png", "Thanjavur"),
+                            _buildCityCircle(
+                              "assets/thanjavur.png",
+                              "Thanjavur",
+                            ),
                             SizedBox(width: screenWidth * 0.04),
                             _buildCityCircle("assets/chennai.png", "Chennai"),
                             SizedBox(width: screenWidth * 0.04),
@@ -1011,7 +1054,7 @@ class _HomeContentState extends State<HomeContent> {
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                          color: textColor,
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -1032,7 +1075,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                             const SizedBox(width: 16),
                             PropertyCard(
@@ -1047,7 +1090,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                             const SizedBox(width: 16),
                             PropertyCard(
@@ -1062,7 +1105,7 @@ class _HomeContentState extends State<HomeContent> {
                               tagColor: getTagColor(propertyTag),
                               width: screenWidth * 0.7,
                               primaryColor: primaryColor,
-                              cardColor: Colors.white,
+                              cardColor: cardColor,
                             ),
                           ],
                         ),
@@ -1072,7 +1115,7 @@ class _HomeContentState extends State<HomeContent> {
                   ),
                 ),
                 _buildFeedbackCard(context),
-                SizedBox(height: 120),
+                const SizedBox(height: 120),
               ],
             ),
           ),
@@ -1089,9 +1132,7 @@ class _HomeContentState extends State<HomeContent> {
               child: Container(
                 width: 150,
                 height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                ),
+                decoration: const BoxDecoration(shape: BoxShape.circle),
                 child: Image.asset(
                   'assets/gif/chatbot.gif',
                   fit: BoxFit.contain,
@@ -1125,7 +1166,7 @@ class _HomeContentState extends State<HomeContent> {
           style: GoogleFonts.lato(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.black87,
+            color: textColor.withOpacity(0.8),
           ),
         ),
       ],
@@ -1168,7 +1209,7 @@ class _AnimatedRatingOption extends StatelessWidget {
           Text(
             label,
             style: labelStyle.copyWith(
-              color: isDisabled ? Colors.grey : Colors.black54,
+              color: isDisabled ? Colors.grey : labelStyle.color,
             ),
           ),
         ],
@@ -1189,7 +1230,7 @@ class PropertyCard extends StatefulWidget {
   final String tag;
   final Color tagColor;
   final double width;
-  final Color primaryColor;
+  final Color primaryColor; // color used for texts in card (as per Option A)
   final Color cardColor;
 
   const PropertyCard({
@@ -1209,11 +1250,7 @@ class PropertyCard extends StatefulWidget {
   });
 
   WishlistItem toWishlistItem() {
-    return WishlistItem(
-      title: title,
-      price: price,
-      image: imageUrl,
-    );
+    return WishlistItem(title: title, price: price, image: imageUrl);
   }
 
   @override
@@ -1293,7 +1330,7 @@ class _PropertyCardState extends State<PropertyCard> {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.95),
+                    color: widget.cardColor.withOpacity(0.95),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
@@ -1305,7 +1342,7 @@ class _PropertyCardState extends State<PropertyCard> {
                   ),
                   child: Icon(
                     _isLiked ? Icons.favorite : Icons.favorite_border,
-                    color: _isLiked ? Colors.red : Colors.grey[700],
+                    color: _isLiked ? Colors.red : Colors.grey[300],
                     size: 22,
                   ),
                 ),
@@ -1315,8 +1352,10 @@ class _PropertyCardState extends State<PropertyCard> {
               top: 10,
               left: 10,
               child: Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 15,
+                ),
                 decoration: BoxDecoration(
                   color: widget.tagColor,
                   borderRadius: BorderRadius.circular(20),
@@ -1342,7 +1381,9 @@ class _PropertyCardState extends State<PropertyCard> {
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 10.0, vertical: 8.0),
+                    horizontal: 10.0,
+                    vertical: 8.0,
+                  ),
                   decoration: BoxDecoration(
                     color: widget.cardColor,
                     borderRadius: BorderRadius.circular(cardBorderRadius - 4),
@@ -1356,7 +1397,7 @@ class _PropertyCardState extends State<PropertyCard> {
                         style: GoogleFonts.lato(
                           fontSize: screenWidth * 0.038,
                           fontWeight: FontWeight.bold,
-                          color: widget.primaryColor,
+                          color: widget.primaryColor, // Option A: primaryColor
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1364,15 +1405,19 @@ class _PropertyCardState extends State<PropertyCard> {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          Icon(Icons.location_on,
-                              size: 12, color: widget.primaryColor),
+                          Icon(
+                            Icons.location_on,
+                            size: 12,
+                            color:
+                                widget.primaryColor, // Option A: primaryColor
+                          ),
                           const SizedBox(width: 3),
                           Expanded(
                             child: Text(
                               widget.location,
                               style: GoogleFonts.lato(
                                 fontSize: screenWidth * 0.028,
-                                color: widget.primaryColor,
+                                color: widget.primaryColor, // Option A
                               ),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
@@ -1396,19 +1441,22 @@ class _PropertyCardState extends State<PropertyCard> {
                             ),
                           ),
                           InfoIcon(
-                              assetPath: "assets/icons/bed.png",
-                              text: "${widget.beds}",
-                              primaryColor: widget.primaryColor),
+                            assetPath: "assets/icons/bed.png",
+                            text: "${widget.beds}",
+                            primaryColor: widget.primaryColor,
+                          ),
                           SizedBox(width: screenWidth * 0.02),
                           InfoIcon(
-                              assetPath: "assets/icons/bath.png",
-                              text: "${widget.baths}",
-                              primaryColor: widget.primaryColor),
+                            assetPath: "assets/icons/bath.png",
+                            text: "${widget.baths}",
+                            primaryColor: widget.primaryColor,
+                          ),
                           SizedBox(width: screenWidth * 0.02),
                           InfoIcon(
-                              assetPath: "assets/icons/sqft.png",
-                              text: "${widget.area}",
-                              primaryColor: widget.primaryColor),
+                            assetPath: "assets/icons/sqft.png",
+                            text: "${widget.area}",
+                            primaryColor: widget.primaryColor,
+                          ),
                         ],
                       ),
                     ],
@@ -1443,8 +1491,7 @@ class InfoIcon extends StatelessWidget {
       children: [
         Image.asset(assetPath, width: 16, height: 16, color: primaryColor),
         const SizedBox(width: 4),
-        Text(text,
-            style: GoogleFonts.lato(fontSize: 11, color: primaryColor)),
+        Text(text, style: GoogleFonts.lato(fontSize: 11, color: primaryColor)),
       ],
     );
   }

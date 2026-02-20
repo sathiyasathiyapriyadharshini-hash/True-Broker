@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;  
+import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,7 +25,7 @@ class _LoginSuccessScreenState extends State<LoginSuccessScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 4), () {
+    Timer(const Duration(seconds: 2), () {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => Homescreen()),
@@ -38,11 +38,10 @@ class _LoginSuccessScreenState extends State<LoginSuccessScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
-
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: Colors.white,
       body: Align(
         alignment: Alignment.center,
         child: Column(
@@ -92,7 +91,6 @@ class _loginpageState extends State<loginpage> {
     _loadSavedCredentials();
   }
 
-
   Future<void> _loadSavedCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
@@ -101,6 +99,10 @@ class _loginpageState extends State<loginpage> {
       rememberMe = prefs.getBool('remember_me') ?? false;
     });
   }
+  Future<void> _setLoggedIn() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool('isLoggedIn', true);
+}
 
 
   Future<void> _saveCredentials() async {
@@ -110,13 +112,11 @@ class _loginpageState extends State<loginpage> {
       await prefs.setString('saved_password', _passwordController.text);
       await prefs.setBool('remember_me', true);
     } else {
-
       await prefs.remove('saved_mobile');
       await prefs.remove('saved_password');
       await prefs.setBool('remember_me', false);
     }
   }
-
 
   Future<void> _saveUserId(String userId) async {
     final prefs = await SharedPreferences.getInstance();
@@ -125,113 +125,127 @@ class _loginpageState extends State<loginpage> {
   }
 
   Future<void> _signInWithGoogle() async {
-  try {
-    final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+    try {
+      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
 
-    if (googleUser == null) {
-      return; // Login cancelled
-    }
+      if (googleUser == null) {
+        return; // Login cancelled
+      }
 
-    final GoogleSignInAuthentication googleAuth =
-        await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
 
-    final AuthCredential credential = GoogleAuthProvider.credential(
-      idToken: googleAuth.idToken,
-    );
-
-    final UserCredential userCredential =
-        await FirebaseAuth.instance.signInWithCredential(credential);
-
-    final User? user = userCredential.user;
-
-    if (user != null) {
-      debugPrint("✅ Google Login Success: ${user.email}");
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginSuccessScreen()),
+      final AuthCredential credential = GoogleAuthProvider.credential(
+        idToken: googleAuth.idToken,
       );
-    }
-  } catch (e) {
-    debugPrint("❌ Google Sign-In Error: $e");
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Google Sign-In failed: $e"),
-        backgroundColor: Colors.red,
-      ),
-    );
-  }
-}
-Future<void> _signInWithFacebook() async {
-  try {
-    final LoginResult result = await FacebookAuth.instance.login();
-
-    if (result.status == LoginStatus.success) {
-      final AuthCredential credential =
-FacebookAuthProvider.credential(result.accessToken!.token);
-
-
-      final UserCredential userCredential =
-          await FirebaseAuth.instance.signInWithCredential(credential);
+      final UserCredential userCredential = await FirebaseAuth.instance
+          .signInWithCredential(credential);
 
       final User? user = userCredential.user;
 
       if (user != null) {
-        debugPrint("✅ Facebook Login Success: ${user.email}");
+        debugPrint("✅ Google Login Success: ${user.email}");
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const LoginSuccessScreen()),
-        );
+        await _setLoggedIn();
+
+Navigator.pushAndRemoveUntil(
+  context,
+  MaterialPageRoute(builder: (_) => const LoginSuccessScreen()),
+  (route) => false,
+);
+
       }
-    } else {
-      debugPrint("Facebook Login Cancelled or Failed");
+    } catch (e) {
+      debugPrint("❌ Google Sign-In Error: $e");
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Google Sign-In failed: $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
-  } catch (e) {
-    debugPrint("❌ Facebook Sign-In Error: $e");
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Facebook Sign-In failed: $e"),
-        backgroundColor: Colors.red,
-      ),
-    );
-  }
-}
-
-Future<void> _signInWithApple() async {
-  if (!Platform.isIOS && !Platform.isMacOS) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Apple Sign-In works only on iOS / macOS")),
-    );
-    return;
   }
 
-  try {
-    final appleCredential = await SignInWithApple.getAppleIDCredential(
-      scopes: [
-        AppleIDAuthorizationScopes.email,
-        AppleIDAuthorizationScopes.fullName,
-      ],
-    );
+  Future<void> _signInWithFacebook() async {
+    try {
+      final LoginResult result = await FacebookAuth.instance.login();
 
-    final oauthCredential = OAuthProvider("apple.com").credential(
-      idToken: appleCredential.identityToken,
-      accessToken: appleCredential.authorizationCode,
-    );
+      if (result.status == LoginStatus.success) {
+        final AuthCredential credential = FacebookAuthProvider.credential(
+          result.accessToken!.token,
+        );
 
-    await FirebaseAuth.instance.signInWithCredential(oauthCredential);
+        final UserCredential userCredential = await FirebaseAuth.instance
+            .signInWithCredential(credential);
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginSuccessScreen()),
-    );
-  } catch (e) {
-    debugPrint("Apple error: $e");
+        final User? user = userCredential.user;
+
+        if (user != null) {
+          debugPrint("✅ Facebook Login Success: ${user.email}");
+
+          await _setLoggedIn();
+
+Navigator.pushAndRemoveUntil(
+  context,
+  MaterialPageRoute(builder: (_) => const LoginSuccessScreen()),
+  (route) => false,
+);
+
+        }
+      } else {
+        debugPrint("Facebook Login Cancelled or Failed");
+      }
+    } catch (e) {
+      debugPrint("❌ Facebook Sign-In Error: $e");
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Facebook Sign-In failed: $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
-}
 
+  Future<void> _signInWithApple() async {
+    if (!Platform.isIOS && !Platform.isMacOS) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Apple Sign-In works only on iOS / macOS"),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+      );
+
+      final oauthCredential = OAuthProvider("apple.com").credential(
+        idToken: appleCredential.identityToken,
+        accessToken: appleCredential.authorizationCode,
+      );
+
+      await FirebaseAuth.instance.signInWithCredential(oauthCredential);
+
+      await _setLoggedIn();
+
+Navigator.pushAndRemoveUntil(
+  context,
+  MaterialPageRoute(builder: (_) => const LoginSuccessScreen()),
+  (route) => false,
+);
+
+    } catch (e) {
+      debugPrint("Apple error: $e");
+    }
+  }
 
   void _handleLogin() async {
     if (_formKey.currentState!.validate()) {
@@ -240,9 +254,7 @@ Future<void> _signInWithApple() async {
         context: context,
         barrierDismissible: false,
         builder: (BuildContext context) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Center(child: CircularProgressIndicator());
         },
       );
 
@@ -259,10 +271,7 @@ Future<void> _signInWithApple() async {
 
         debugPrint('Sending login request with body: $requestBody');
 
-        final response = await http.post(
-          Uri.parse(_apiUrl),
-          body: requestBody,
-        );
+        final response = await http.post(Uri.parse(_apiUrl), body: requestBody);
 
         Navigator.pop(context);
 
@@ -273,29 +282,30 @@ Future<void> _signInWithApple() async {
           final Map<String, dynamic> responseData = json.decode(response.body);
 
           if (responseData['status'] == true) {
-
             debugPrint('Login successful. User ID: ${responseData['user_id']}');
 
             await _saveUserId(responseData['user_id'].toString());
 
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const LoginSuccessScreen()),
-            );
-          } else {
+            await _setLoggedIn();
 
+Navigator.pushAndRemoveUntil(
+  context,
+  MaterialPageRoute(builder: (_) => const LoginSuccessScreen()),
+  (route) => false,
+);
+
+          } else {
             debugPrint('Login failed: ${responseData['message']}');
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(responseData['message'] ??
-                    'Login failed. Please try again.'),
+                content: Text(
+                  responseData['message'] ?? 'Login failed. Please try again.',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
           }
         } else {
-
           debugPrint('Server error: ${response.statusCode}');
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -305,7 +315,6 @@ Future<void> _signInWithApple() async {
           );
         }
       } catch (e) {
-
         Navigator.pop(context);
         debugPrint('An error occurred during login: $e');
         ScaffoldMessenger.of(context).showSnackBar(
@@ -331,7 +340,6 @@ Future<void> _signInWithApple() async {
     final isDarkMode = theme.brightness == Brightness.dark;
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
-
 
     final bodyTextColor = theme.textTheme.bodyMedium?.color;
     final textFieldFillColor = isDarkMode ? theme.cardColor : Colors.white;
@@ -383,7 +391,6 @@ Future<void> _signInWithApple() async {
                 ),
                 SizedBox(height: screenHeight * 0.03),
 
-
                 Center(
                   child: Image.asset(
                     'assets/register image.png',
@@ -392,7 +399,6 @@ Future<void> _signInWithApple() async {
                   ),
                 ),
                 SizedBox(height: screenHeight * 0.02),
-
 
                 Text(
                   'Enter Login Details',
@@ -404,7 +410,6 @@ Future<void> _signInWithApple() async {
                 ),
                 SizedBox(height: screenHeight * 0.03),
 
-
                 TextFormField(
                   controller: _mobileController,
                   keyboardType: TextInputType.phone,
@@ -412,7 +417,9 @@ Future<void> _signInWithApple() async {
                   decoration: InputDecoration(
                     labelText: 'Enter Mobile Number',
                     labelStyle: GoogleFonts.lato(
-                      color: isDarkMode ? Colors.grey[400] : const Color(0xFF888888),
+                      color: isDarkMode
+                          ? Colors.grey[400]
+                          : const Color(0xFF888888),
                       fontSize: screenWidth * 0.035,
                     ),
                     border: OutlineInputBorder(
@@ -420,7 +427,11 @@ Future<void> _signInWithApple() async {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(screenWidth * 0.03),
-                      borderSide: BorderSide(color: isDarkMode ? Colors.white : const Color(0xFF4285F4)),
+                      borderSide: BorderSide(
+                        color: isDarkMode
+                            ? Colors.white
+                            : const Color(0xFF4285F4),
+                      ),
                     ),
                     filled: true,
                     fillColor: textFieldFillColor,
@@ -441,7 +452,6 @@ Future<void> _signInWithApple() async {
                 ),
                 SizedBox(height: screenHeight * 0.02),
 
-
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscureText,
@@ -449,7 +459,9 @@ Future<void> _signInWithApple() async {
                   decoration: InputDecoration(
                     labelText: 'Enter Password',
                     labelStyle: GoogleFonts.lato(
-                      color: isDarkMode ? Colors.grey[400] : const Color(0xFF888888),
+                      color: isDarkMode
+                          ? Colors.grey[400]
+                          : const Color(0xFF888888),
                       fontSize: screenWidth * 0.035,
                     ),
                     border: OutlineInputBorder(
@@ -457,7 +469,11 @@ Future<void> _signInWithApple() async {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(screenWidth * 0.03),
-                      borderSide: BorderSide(color: isDarkMode ? Colors.white : const Color(0xFF4285F4)),
+                      borderSide: BorderSide(
+                        color: isDarkMode
+                            ? Colors.white
+                            : const Color(0xFF4285F4),
+                      ),
                     ),
                     filled: true,
                     fillColor: textFieldFillColor,
@@ -485,15 +501,14 @@ Future<void> _signInWithApple() async {
                       return 'Password must be at least 8 characters';
                     }
                     if (!RegExp(
-                        r'^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]+$')
-                        .hasMatch(value)) {
+                      r'^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]+$',
+                    ).hasMatch(value)) {
                       return 'Password must contain letters, numbers & special characters';
                     }
                     return null;
                   },
                 ),
                 SizedBox(height: screenHeight * 0.015),
-
 
                 Row(
                   children: [
@@ -518,7 +533,9 @@ Future<void> _signInWithApple() async {
                           Text(
                             'Remember Me',
                             style: GoogleFonts.lato(
-                              color: isDarkMode ? Colors.grey[400] : const Color(0xFF666666),
+                              color: isDarkMode
+                                  ? Colors.grey[400]
+                                  : const Color(0xFF666666),
                               fontSize: screenWidth * 0.035,
                             ),
                           ),
@@ -527,8 +544,8 @@ Future<void> _signInWithApple() async {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                    builder: (context) =>
-                                        ForgotPasswordScreen()),
+                                  builder: (context) => ForgotPasswordScreen(),
+                                ),
                               );
                             },
                             child: Text(
@@ -539,14 +556,13 @@ Future<void> _signInWithApple() async {
                                 decoration: TextDecoration.underline,
                               ),
                             ),
-                          )
+                          ),
                         ],
                       ),
                     ),
                   ],
                 ),
                 SizedBox(height: screenHeight * 0.025),
-
 
                 SizedBox(
                   width: double.infinity,
@@ -571,56 +587,78 @@ Future<void> _signInWithApple() async {
                 ),
                 SizedBox(height: screenHeight * 0.03),
 
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     Expanded(
-                      child: Divider(color: isDarkMode ? Colors.grey[700] : Colors.grey, thickness: 1),
+                      child: Divider(
+                        color: isDarkMode ? Colors.grey[700] : Colors.grey,
+                        thickness: 1,
+                      ),
                     ),
                     Padding(
                       padding: EdgeInsets.symmetric(
-                          horizontal: screenWidth * 0.03),
+                        horizontal: screenWidth * 0.03,
+                      ),
                       child: Text(
                         'or login with',
                         style: GoogleFonts.lato(
-                          color: isDarkMode ? Colors.grey[400] : const Color(0xFF666666),
+                          color: isDarkMode
+                              ? Colors.grey[400]
+                              : const Color(0xFF666666),
                           fontSize: screenWidth * 0.035,
                         ),
                       ),
                     ),
                     Expanded(
-                      child: Divider(color: isDarkMode ? Colors.grey[700] : Colors.grey, thickness: 1),
+                      child: Divider(
+                        color: isDarkMode ? Colors.grey[700] : Colors.grey,
+                        thickness: 1,
+                      ),
                     ),
                   ],
                 ),
                 SizedBox(height: screenHeight * 0.03),
 
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-GestureDetector(
-  onTap: _signInWithGoogle,
-  child: Image.asset('assets/icons/google.png', height: 33, width: 32),
-),
-                    const SizedBox(width: 10),
-GestureDetector(
-  onTap: _signInWithFacebook,
-  child: Image.asset('assets/icons/Facebook.png', height: 33, width: 32),
-),
+                    GestureDetector(
+                      onTap: _signInWithGoogle,
+                      child: Image.asset(
+                        'assets/icons/google.png',
+                        height: 33,
+                        width: 32,
+                      ),
+                    ),
                     const SizedBox(width: 10),
                     GestureDetector(
-  onTap: _signInWithApple,
-  child: Image.asset('assets/icons/apple.png', height: 33, width: 32),
-),
+                      onTap: _signInWithFacebook,
+                      child: Image.asset(
+                        'assets/icons/Facebook.png',
+                        height: 33,
+                        width: 32,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: _signInWithApple,
+                      child: Image.asset(
+                        'assets/icons/apple.png',
+                        height: 33,
+                        width: 32,
+                      ),
+                    ),
 
                     const SizedBox(width: 10),
-                    Image.asset('assets/icons/phonere.png', height: 33, width: 32),
+                    Image.asset(
+                      'assets/icons/phonere.png',
+                      height: 33,
+                      width: 32,
+                    ),
                   ],
                 ),
                 SizedBox(height: screenHeight * 0.03),
-
 
                 Center(
                   child: RichText(
@@ -629,7 +667,9 @@ GestureDetector(
                         TextSpan(
                           text: 'New Register? please ',
                           style: GoogleFonts.lato(
-                            color: isDarkMode ? Colors.grey[400] : const Color(0xFF666666),
+                            color: isDarkMode
+                                ? Colors.grey[400]
+                                : const Color(0xFF666666),
                             fontSize: screenWidth * 0.035,
                           ),
                         ),
@@ -639,7 +679,8 @@ GestureDetector(
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                    builder: (context) => registerscreen()),
+                                  builder: (context) => registerscreen(),
+                                ),
                               );
                             },
                             child: Text(
@@ -664,7 +705,8 @@ GestureDetector(
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (context) => privacypolicy()),
+                          builder: (context) => PrivacyPolicyScreen(),
+                        ),
                       );
                     },
                     child: Text(

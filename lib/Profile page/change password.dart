@@ -15,19 +15,21 @@ class _MobileNumberScreenState extends State<MobileNumberScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeColor = const Color(0xff742B88);
+    final theme = Theme.of(context);
+    final bgColor = theme.scaffoldBackgroundColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
+
+    const themeColor = Color(0xff742B88);
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Color(0xff742B88),
+        backgroundColor: themeColor,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+          onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           "Change password",
@@ -38,24 +40,29 @@ class _MobileNumberScreenState extends State<MobileNumberScreen> {
           ),
         ),
       ),
+
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
             padding: EdgeInsets.all(screenWidth * 0.06),
+
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const SizedBox(height: 40),
                 Image.asset('assets/walkthrough1_img.png'),
+
                 const SizedBox(height: 25),
+
                 TextField(
                   controller: phoneController,
                   keyboardType: TextInputType.phone,
                   maxLength: 10,
+                  style: TextStyle(color: textColor),
                   decoration: InputDecoration(
                     labelText: 'Enter Mobile Number',
-                    counterText: '',
                     labelStyle: GoogleFonts.lato(color: themeColor),
+
+                    counterText: '',
                     enabledBorder: OutlineInputBorder(
                       borderSide: BorderSide(color: themeColor),
                       borderRadius: BorderRadius.circular(12),
@@ -66,7 +73,9 @@ class _MobileNumberScreenState extends State<MobileNumberScreen> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 25),
+
                 SizedBox(
                   width: double.infinity,
                   height: 50,
@@ -77,6 +86,7 @@ class _MobileNumberScreenState extends State<MobileNumberScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
+
                     onPressed: () {
                       if (phoneController.text.length == 10) {
                         Navigator.push(
@@ -89,11 +99,11 @@ class _MobileNumberScreenState extends State<MobileNumberScreen> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Please enter valid 10-digit number'),
-                            duration: Duration(seconds: 2),
                           ),
                         );
                       }
                     },
+
                     child: Text(
                       "Continue",
                       style: GoogleFonts.lato(
@@ -103,6 +113,7 @@ class _MobileNumberScreenState extends State<MobileNumberScreen> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 30),
               ],
             ),
@@ -135,14 +146,18 @@ class _OTPScreenState extends State<OTPScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeColor = const Color(0xff742B88);
+    const themeColor = Color(0xff742B88);
+    final theme = Theme.of(context);
+    final bgColor = theme.scaffoldBackgroundColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
+
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xff742B88),
+        backgroundColor: themeColor,
         title: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 25.0, vertical: 8.0),
           child: Text(
@@ -155,15 +170,17 @@ class _OTPScreenState extends State<OTPScreen> {
           ),
         ),
       ),
+
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
             padding: EdgeInsets.all(screenWidth * 0.06),
+
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const SizedBox(height: 40),
                 Image.asset('assets/walkthrough2_img.png'),
+
                 const SizedBox(height: 25),
 
                 Text(
@@ -174,13 +191,15 @@ class _OTPScreenState extends State<OTPScreen> {
                     color: themeColor,
                   ),
                 ),
+
                 const SizedBox(height: 15),
 
                 PinFieldAutoFill(
                   codeLength: 6,
                   onCodeChanged: (code) {
                     if (code != null && code.length == 6) {
-                      setState(() => otpCode = code);
+                      otpCode = code;
+                      setState(() {});
                     }
                   },
                   decoration: BoxLooseDecoration(
@@ -191,10 +210,9 @@ class _OTPScreenState extends State<OTPScreen> {
                     ),
                     gapSpace: 10,
                     radius: const Radius.circular(8),
-                    strokeColorBuilder: FixedColorBuilder(themeColor),
+                    strokeColorBuilder: const FixedColorBuilder(themeColor),
                   ),
                 ),
-
 
                 const SizedBox(height: 40),
 
@@ -220,7 +238,6 @@ class _OTPScreenState extends State<OTPScreen> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Please enter 6-digit OTP'),
-                            duration: Duration(seconds: 2),
                           ),
                         );
                       }
@@ -234,6 +251,7 @@ class _OTPScreenState extends State<OTPScreen> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 30),
               ],
             ),
@@ -257,23 +275,27 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeColor = const Color(0xff742B88);
+    const themeColor = Color(0xff742B88);
+
+    final theme = Theme.of(context);
+    final bgColor = theme.scaffoldBackgroundColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
+
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
+
       appBar: AppBar(
-        backgroundColor: Color(0xff742B88),
+        backgroundColor: themeColor,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(
-                builder: (context) => const MobileNumberScreen(),
-              ),
-                  (route) => false,
+              MaterialPageRoute(builder: (_) => const MobileNumberScreen()),
+              (route) => false,
             );
           },
         ),
@@ -286,53 +308,65 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
           ),
         ),
       ),
+
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
             padding: EdgeInsets.all(screenWidth * 0.06),
+
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const SizedBox(height: 40),
                 Image.asset('assets/walkthrough3_img.png'),
+
                 const SizedBox(height: 25),
+
                 TextField(
                   controller: newPassController,
                   obscureText: true,
+                  style: TextStyle(color: textColor),
                   decoration: InputDecoration(
                     labelText: 'New Password',
                     labelStyle: GoogleFonts.lato(color: themeColor),
                     enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: themeColor),
+                      borderSide: const BorderSide(color: themeColor),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: themeColor, width: 2),
+                      borderSide: const BorderSide(color: themeColor, width: 2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 15),
+
                 TextField(
                   controller: confirmPassController,
                   obscureText: true,
+                  style: TextStyle(color: textColor),
+
                   decoration: InputDecoration(
                     labelText: 'Confirm Password',
                     labelStyle: GoogleFonts.lato(color: themeColor),
+
                     enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: themeColor),
+                      borderSide: const BorderSide(color: themeColor),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: themeColor, width: 2),
+                      borderSide: const BorderSide(color: themeColor, width: 2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 25),
+
                 SizedBox(
                   width: double.infinity,
                   height: 50,
+
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: themeColor,
@@ -340,13 +374,13 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
+
                     onPressed: () {
                       if (newPassController.text.isEmpty ||
                           confirmPassController.text.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Please fill both fields'),
-                            duration: Duration(seconds: 2),
                           ),
                         );
                       } else if (newPassController.text !=
@@ -354,24 +388,24 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Passwords do not match'),
-                            duration: Duration(seconds: 2),
                           ),
                         );
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Password changed successfully'),
-                            duration: Duration(seconds: 2),
                           ),
                         );
+
                         Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => const profileviewscreen(),
+                            builder: (_) => const profileviewscreen(),
                           ),
                         );
                       }
                     },
+
                     child: Text(
                       "Submit",
                       style: GoogleFonts.lato(
@@ -381,6 +415,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 30),
               ],
             ),

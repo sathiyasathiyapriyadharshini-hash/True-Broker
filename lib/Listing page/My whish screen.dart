@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../home screen/Detail screen.dart';
-//import '../home screen/home page.dart';
 import 'WishlistManager.dart';
 
 class WhishlistScreen extends StatefulWidget {
@@ -14,19 +13,24 @@ class WhishlistScreen extends StatefulWidget {
 }
 
 class _WhishlistScreenState extends State<WhishlistScreen> {
-
   @override
   Widget build(BuildContext context) {
-
-
     final _wishlistManager = context.watch<WishlistManager>();
 
     final screenWidth = MediaQuery.of(context).size.width;
-    final primaryColor = Theme.of(context).primaryColor;
-    final appBarTextColor = Theme.of(context).appBarTheme.foregroundColor ?? Colors.white;
+
+    final theme = Theme.of(context);
+    final primaryColor = theme.primaryColor;
+
+    final bgColor = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
+    final appBarTextColor =
+        theme.appBarTheme.foregroundColor ?? Colors.white;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       appBar: AppBar(
         backgroundColor: primaryColor,
         elevation: 0,
@@ -34,17 +38,17 @@ class _WhishlistScreenState extends State<WhishlistScreen> {
           "Wish List",
           style: GoogleFonts.lato(
             fontSize: screenWidth * 0.050,
-            color: appBarTextColor,
+            color: Colors.white,        // ALWAYS WHITE IN BOTH MODES
             fontWeight: FontWeight.w600,
           ),
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: appBarTextColor),
-
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
       ),
+
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -54,34 +58,35 @@ class _WhishlistScreenState extends State<WhishlistScreen> {
 
               child: _wishlistManager.wishlist.isEmpty
                   ? Center(
-                child: Text(
-                  "Your Wishlist is empty. Start adding properties!",
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.lato(
-                    fontSize: screenWidth * 0.045,
-                    color: primaryColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              )
+                      child: Text(
+                        "Your Wishlist is empty. Start adding properties!",
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.lato(
+                          fontSize: screenWidth * 0.045,
+                          color: primaryColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    )
                   : ListView.separated(
-                itemCount: _wishlistManager.wishlist.length,
-                separatorBuilder: (_, __) => SizedBox(height: screenWidth * 0.02),
-                itemBuilder: (context, index) {
-                  final item = _wishlistManager.wishlist[index];
-                  return _buildWishCard(
-                    context,
-                    item.image,
-                    item.title,
-                    item.price,
-                        () {
+                      itemCount: _wishlistManager.wishlist.length,
+                      separatorBuilder: (_, __) =>
+                          SizedBox(height: screenWidth * 0.02),
 
+                      itemBuilder: (context, index) {
+                        final item = _wishlistManager.wishlist[index];
 
-                      _wishlistManager.removeItem(item);
-                    },
-                  );
-                },
-              ),
+                        return _buildWishCard(
+                          context,
+                          item.image,
+                          item.title,
+                          item.price,
+                          () {
+                            _wishlistManager.removeItem(item);
+                          },
+                        );
+                      },
+                    ),
             ),
           ),
         ],
@@ -90,25 +95,28 @@ class _WhishlistScreenState extends State<WhishlistScreen> {
   }
 }
 
-
+//
+//  UPDATED DARK-THEME AWARE CARD WIDGET
+//
 Widget _buildWishCard(
-    BuildContext context,
-    String image,
-    String title,
-    String price,
-    VoidCallback onDelete,
-    ) {
+  BuildContext context,
+  String image,
+  String title,
+  String price,
+  VoidCallback onDelete,
+) {
   final size = MediaQuery.of(context).size;
 
-  final primaryColor = Theme.of(context).primaryColor;
-  final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
+  final theme = Theme.of(context);
+  final primaryColor = theme.primaryColor;
+
+  final cardColor = theme.cardColor;
+  final textColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
 
   const Color priceColor = Color(0xff1E8540);
 
-
   return GestureDetector(
     onTap: () {
-
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -121,7 +129,7 @@ Widget _buildWishCard(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: primaryColor),
-        color: Theme.of(context).cardColor,
+        color: cardColor,        // DARK-THEME FRIENDLY
       ),
       child: Row(
         children: [
@@ -137,10 +145,13 @@ Widget _buildWishCard(
               fit: BoxFit.cover,
             ),
           ),
+
           SizedBox(width: size.width * 0.03),
+
           Expanded(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: size.height * 0.01),
+
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -153,19 +164,22 @@ Widget _buildWishCard(
                         color: primaryColor,
                       ),
                       SizedBox(width: size.width * 0.02),
+
                       Expanded(
                         child: Text(
                           title,
                           style: GoogleFonts.lato(
                             fontSize: size.width * 0.032,
-                            color: textColor,
+                            color: textColor,     // THEME TEXT COLOR
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
+
                   SizedBox(height: size.height * 0.01),
+
                   Text(
                     price,
                     style: GoogleFonts.lato(
@@ -174,6 +188,7 @@ Widget _buildWishCard(
                       color: priceColor,
                     ),
                   ),
+
                   SizedBox(height: size.height * 0.01),
 
                   GestureDetector(
@@ -191,7 +206,7 @@ Widget _buildWishCard(
                           "Remove",
                           style: GoogleFonts.lato(
                             fontSize: size.width * 0.04,
-                            color: textColor,
+                            color: textColor,   // DARK THEME FRIENDLY
                           ),
                         )
                       ],

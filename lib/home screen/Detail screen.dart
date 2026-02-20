@@ -510,7 +510,6 @@ class _PropertyDetailsScreenState extends State<PropertyDetailsScreen> {
                                         onTap: () {
                                           setState(() {
                                             _isWishlisted = !_isWishlisted;
-
                                             if (_isWishlisted) {
                                               _wishlistManager.addItem(_thisProperty);
                                             } else {
@@ -772,7 +771,7 @@ Check out this amazing property! 🏡
                 physics: const NeverScrollableScrollPhysics(),
                 shrinkWrap: true,
                 crossAxisCount: 2,
-                childAspectRatio: 4.2,
+                childAspectRatio: 3.6,
                 mainAxisSpacing: 6,
                 crossAxisSpacing: 10,
                 children: [
@@ -1079,23 +1078,26 @@ class _amenityIcon extends StatelessWidget {
       children: [
         Image.asset(
           assetPath,
-          width: 22,
-          height: 22,
-          color: kPrimaryColor,
+          width: 30,   // Increased icon size
+          height: 30,
+          fit: BoxFit.contain,
         ),
-        const SizedBox(width: 7),
-        Text(
-          text,
-          style: GoogleFonts.lato(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: textColor,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.lato(
+              fontSize: 13,               // Bigger text
+              fontWeight: FontWeight.w400, // Weight 400
+              color: textColor,
+            ),
           ),
         ),
       ],
     );
   }
 }
+
 
 Widget _featureItem(String text, Color textColor) {
   return Padding(

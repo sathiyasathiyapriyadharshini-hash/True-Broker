@@ -6,10 +6,19 @@ import 'chat_screen.dart';
 
 enum MessageStatus { sent, delivered, read }
 
-class MessageScreen extends StatelessWidget {
+class MessageScreen extends StatefulWidget {  // Changed to StatefulWidget
   const MessageScreen({super.key}) : super();
 
-  final List<Map<String, dynamic>> messages = const [
+  @override
+  State<MessageScreen> createState() => _MessageScreenState();
+}
+
+class _MessageScreenState extends State<MessageScreen> {
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
+  final List<Map<String, dynamic>> _allMessages = const [
     {
       "name": "Darlene Steward",
       "msg": "Pls take a look at the images.",
@@ -35,14 +44,14 @@ class MessageScreen extends StatelessWidget {
       "online": true,
       "status": MessageStatus.sent,
     },
-{
-  "name": "Ronald Mccoy",
-  "msg": "Thanks dude 😊",
-  "time": "Yesterday",
-  "avatar": "assets/home.jpg",
-  "online": false,
-  "status": MessageStatus.sent,
-},
+    {
+      "name": "Ronald Mccoy",
+      "msg": "Thanks dude 😊",
+      "time": "Yesterday",
+      "avatar": "assets/home.jpg",
+      "online": false,
+      "status": MessageStatus.sent,
+    },
     {
       "name": "Albert Bell",
       "msg": "I'm happy this anime has such great...",
@@ -51,7 +60,62 @@ class MessageScreen extends StatelessWidget {
       "online": false,
       "status": MessageStatus.delivered,
     },
+    {
+      "name": "John Properties",
+      "msg": "Interested in buying your land in Coimbatore",
+      "time": "10:30",
+      "unread": "2",
+      "avatar": "assets/home.jpg",
+      "online": true,
+      "status": MessageStatus.read,
+    },
+    {
+      "name": "Sarah Broker",
+      "msg": "Your house listing has 5 new views",
+      "time": "Yesterday",
+      "avatar": "assets/home image.png",
+      "online": false,
+      "status": MessageStatus.delivered,
+    },
+    {
+      "name": "Mike Realty",
+      "msg": "When can we schedule a site visit?",
+      "time": "09:15",
+      "unread": "1",
+      "avatar": "assets/home.jpg",
+      "online": true,
+      "status": MessageStatus.read,
+    },
   ];
+
+  List<Map<String, dynamic>> get _filteredMessages {
+    if (_searchController.text.isEmpty) {
+      return _allMessages;
+    }
+
+    final query = _searchController.text.toLowerCase();
+    return _allMessages.where((message) {
+      return message['name'].toLowerCase().contains(query) ||
+          message['msg'].toLowerCase().contains(query);
+    }).toList();
+  }
+
+  void _startSearch() {
+    setState(() {
+      _isSearching = true;
+    });
+    Future.delayed(const Duration(milliseconds: 50), () {
+      _searchFocusNode.requestFocus();
+    });
+  }
+
+  void _stopSearch() {
+    setState(() {
+      _isSearching = false;
+      _searchController.clear();
+    });
+    _searchFocusNode.unfocus();
+  }
 
   void _navigateToChatDetail(BuildContext context) {
     Navigator.push(
@@ -71,11 +135,44 @@ class MessageScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildMessageList(BuildContext context) {
+  Widget _buildMessageList(BuildContext context, List<Map<String, dynamic>> messages) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final primaryColor = Theme.of(context).primaryColor;
-    final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
-    final hintColor = Theme.of(context).hintColor;
+    final theme = Theme.of(context);
+    final primaryColor = theme.primaryColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final hintColor = theme.hintColor;
+
+    if (messages.isEmpty && _searchController.text.isNotEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.search_off,
+              size: 60,
+              color: theme.disabledColor.withOpacity(0.6),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No messages found',
+              style: GoogleFonts.lato(
+                fontSize: 16,
+                color: theme.disabledColor,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Try different keywords',
+              style: GoogleFonts.lato(
+                fontSize: 14,
+                color: theme.disabledColor.withOpacity(0.7),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -105,7 +202,7 @@ class MessageScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: Colors.green,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.5),
+                          border: Border.all(color: theme.scaffoldBackgroundColor, width: 1.5),
                         ),
                       ),
                     ),
@@ -133,8 +230,8 @@ class MessageScreen extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.lato(
-                          fontSize: 10.95,
-                          color: textColor.withOpacity(0.7),
+                          fontSize: 11,
+                          color: textColor.withOpacity(0.75),
                         ),
                       ),
                     ),
@@ -148,7 +245,7 @@ class MessageScreen extends StatelessWidget {
                 children: [
                   Text(
                     item['time'],
-                    style: TextStyle(color: hintColor, fontSize: 10.95),
+                    style: TextStyle(color: hintColor, fontSize: 11),
                   ),
                   if (item.containsKey('unread'))
                     Container(
@@ -179,80 +276,150 @@ class MessageScreen extends StatelessWidget {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final primaryColor = Theme.of(context).primaryColor;
-    final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
-    final tabCount = 3;
+    final theme = Theme.of(context);
+    final primaryColor = theme.primaryColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    const tabCount = 3;
 
     return DefaultTabController(
       length: tabCount,
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          backgroundColor: primaryColor,
-          elevation: 0,
-          title: Text(
-            "Message",
-            style: GoogleFonts.lato(
-              fontSize: screenWidth * 0.050,
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const Homescreen()),
-            ),
-          ),
-          actions: const [
-            Icon(Icons.search, color: Colors.white),
-          ],
-          titleSpacing: 0,
-        ),
+        backgroundColor: theme.scaffoldBackgroundColor,
+        appBar: _isSearching
+            ? _buildSearchAppBar(context, primaryColor) // Search mode app bar
+            : _buildNormalAppBar(context, screenWidth, primaryColor), // Normal app bar
 
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            Container(
-              alignment: Alignment.centerLeft,
-              height: 48,
-              child: Center(
-                child: TabBar(
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicatorColor: primaryColor,
-                  labelColor: primaryColor,
-                  unselectedLabelColor: textColor.withOpacity(0.6),
-                  labelStyle: GoogleFonts.lato(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+            if (!_isSearching) ...[
+              Container(
+                alignment: Alignment.centerLeft,
+                height: 48,
+                child: Center(
+                  child: TabBar(
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicatorColor: primaryColor,
+                    labelColor: primaryColor,
+                    unselectedLabelColor: textColor.withOpacity(0.6),
+                    labelStyle: GoogleFonts.lato(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    unselectedLabelStyle: GoogleFonts.lato(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                    tabs: const [
+                      Tab(text: "ALL"),
+                      Tab(text: "BUYING"),
+                      Tab(text: "SELLING"),
+                    ],
                   ),
-                  unselectedLabelStyle: GoogleFonts.lato(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                  tabs: const [
-                    Tab(text: "ALL"),
-                    Tab(text: "BUYING"),
-                    Tab(text: "SELLING"),
-                  ],
                 ),
               ),
-            ),
+            ],
 
             Expanded(
               child: TabBarView(
                 children: [
-                  _buildMessageList(context),
-                  _buildMessageList(context),
-                  _buildMessageList(context),
+                  _buildMessageList(context, _filteredMessages),
+                  _buildMessageList(context, _filteredMessages),
+                  _buildMessageList(context, _filteredMessages),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // Normal App Bar (with search icon)
+  AppBar _buildNormalAppBar(BuildContext context, double screenWidth, Color primaryColor) {
+    // Option A: background = primaryColor; icons/title = white always (as requested)
+    return AppBar(
+      backgroundColor: primaryColor,
+      elevation: 0,
+      title: Text(
+        "Message",
+        style: GoogleFonts.lato(
+          fontSize: screenWidth * 0.050,
+          color: Colors.white, // white always (Option A)
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        onPressed: () => Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const Homescreen()),
+        ),
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.search, color: Colors.white),
+          onPressed: _startSearch,
+        ),
+      ],
+      titleSpacing: 0,
+    );
+  }
+
+  // Search Mode App Bar (with search field and back arrow)
+  AppBar _buildSearchAppBar(BuildContext context, Color primaryColor) {
+    // keep same primary background and white icons for consistency
+    return AppBar(
+      backgroundColor: primaryColor,
+      elevation: 0,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        onPressed: _stopSearch,
+      ),
+      title: Container(
+        height: 40,
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.95),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: TextField(
+          controller: _searchController,
+          focusNode: _searchFocusNode,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: 'Search messages or contacts...',
+            hintStyle: GoogleFonts.lato(
+              color: Colors.grey[600],
+              fontSize: 14,
+            ),
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.only(left: 16, top: 11, bottom: 11),
+            suffixIcon: _searchController.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear, color: Colors.grey, size: 20),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
+                  )
+                : null,
+          ),
+          style: GoogleFonts.lato(
+            color: Colors.black,
+            fontSize: 14,
+          ),
+          onChanged: (value) {
+            setState(() {}); // Trigger rebuild for filtering
+          },
         ),
       ),
     );

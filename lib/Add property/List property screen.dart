@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:true_broker_main/Listing%20page/My%20listing%20screen.dart';
 import 'dart:io';
-
+import '../Listing page/Listing Manager.dart';
 import '../home screen/Detail screen.dart';
 
-
 Color _resolveColor(BuildContext context, Color lightColor, Color darkColor) {
-  return Theme.of(context).brightness == Brightness.light ? lightColor : darkColor;
+  return Theme.of(context).brightness == Brightness.light
+      ? lightColor
+      : darkColor;
 }
-
 
 class ListYourPropertyPage extends StatefulWidget {
   const ListYourPropertyPage({super.key});
@@ -20,7 +22,6 @@ class ListYourPropertyPage extends StatefulWidget {
 
 class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
   final _formKey = GlobalKey<FormState>();
-
 
   String? _propertyType;
   String? _transactionType;
@@ -47,9 +48,14 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
   bool _hasSwimmingPool = false;
   bool _hasGym = false;
   bool _hasSecurity = false;
+  bool _hasService = false;
+  bool _hasBackup = false;
+  bool _hasTransport = false;
+  bool _hasSchool = false;
+  bool _hasHospital = false;
 
   final TextEditingController _contactPersonController =
-  TextEditingController();
+      TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
 
@@ -119,11 +125,12 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
       return '₹${(price / 100000).toStringAsFixed(1)} Lacs';
     } else {
       final formatter = price.toInt().toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},');
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+        (Match m) => '${m[1]},',
+      );
       return '₹$formatter';
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -225,21 +232,31 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded( // Wrap each dropdown with Expanded
+                  Expanded(
+                    // Wrap each dropdown with Expanded
                     child: _buildSmallDropdownField(
                       label: 'Bedrooms',
                       value: _bedrooms,
-                      items: const ['1', '2', '3'], // You might want to add more options like '4+'
+                      items: const [
+                        '1',
+                        '2',
+                        '3',
+                      ], // You might want to add more options like '4+'
                       onChanged: (value) => setState(() => _bedrooms = value),
                       hintText: 'Select',
                     ),
                   ),
                   const SizedBox(width: 16), // Increase spacing a bit
-                  Expanded( // Wrap each dropdown with Expanded
+                  Expanded(
+                    // Wrap each dropdown with Expanded
                     child: _buildSmallDropdownField(
                       label: 'Bathrooms',
                       value: _bathrooms,
-                      items: const ['1', '2', '3'], // You might want to add more options like '4+'
+                      items: const [
+                        '1',
+                        '2',
+                        '3',
+                      ], // You might want to add more options like '4+'
                       onChanged: (value) => setState(() => _bathrooms = value),
                       hintText: 'Select',
                     ),
@@ -280,23 +297,26 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
                     Text(
                       _formatPrice(_minPrice),
                       style: GoogleFonts.lato(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: textColor),
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
                     ),
                     Text(
                       _formatPrice(_selectedPriceValue),
                       style: GoogleFonts.lato(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).primaryColor),
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).primaryColor,
+                      ),
                     ),
                     Text(
                       _formatPrice(_maxPrice),
                       style: GoogleFonts.lato(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: textColor),
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
                     ),
                   ],
                 ),
@@ -316,7 +336,6 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
               ),
               const SizedBox(height: 12),
 
-
               _buildSectionHeader('Photos & Videos'),
               GestureDetector(
                 onTap: _pickFromGallery,
@@ -329,12 +348,21 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
                       borderRadius: BorderRadius.circular(20),
                       color: Theme.of(context).cardColor,
                     ),
-                    child:  Column(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.file_copy, size: 40, color: Theme.of(context).hintColor),
+                        Icon(
+                          Icons.file_copy,
+                          size: 40,
+                          color: Theme.of(context).hintColor,
+                        ),
                         const SizedBox(height: 2),
-                        Text('Select file', style: GoogleFonts.lato(color: Theme.of(context).hintColor)),
+                        Text(
+                          'Select file',
+                          style: GoogleFonts.lato(
+                            color: Theme.of(context).hintColor,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -389,17 +417,25 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Divider(thickness: 1, color: Theme.of(context).dividerColor),
+                      child: Divider(
+                        thickness: 1,
+                        color: Theme.of(context).dividerColor,
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Text(
                         'or',
-                        style: GoogleFonts.lato(color: Theme.of(context).textTheme.bodySmall?.color),
+                        style: GoogleFonts.lato(
+                          color: Theme.of(context).textTheme.bodySmall?.color,
+                        ),
                       ),
                     ),
                     Expanded(
-                      child: Divider(thickness: 1, color: Theme.of(context).dividerColor),
+                      child: Divider(
+                        thickness: 1,
+                        color: Theme.of(context).dividerColor,
+                      ),
                     ),
                   ],
                 ),
@@ -416,12 +452,17 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
                     decoration: BoxDecoration(
                       border: Border.all(color: Theme.of(context).dividerColor),
                       borderRadius: BorderRadius.circular(16),
-                      color: Theme.of(context).primaryColor.withOpacity(isDark ? 0.2 : 0.1),
+                      color: Theme.of(
+                        context,
+                      ).primaryColor.withOpacity(isDark ? 0.2 : 0.1),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.camera_alt, color: Theme.of(context).primaryColor),
+                        Icon(
+                          Icons.camera_alt,
+                          color: Theme.of(context).primaryColor,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Open Camera & Take Photo',
@@ -476,7 +517,7 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child:  Text(
+                    child: Text(
                       'Submit for Review',
                       style: GoogleFonts.lato(fontSize: 16),
                     ),
@@ -519,6 +560,22 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
         return;
       }
 
+      final listing = {
+        "image": _capturedImages.isNotEmpty
+            ? _capturedImages.first.path
+            : "assets/images/placeholder.jpg", // fallback image
+
+        "title": _propertyType ?? "Property",
+
+        "price": _formatPrice(_selectedPriceValue),
+
+        "date": DateFormat('dd MMM yyyy').format(DateTime.now()),
+      };
+
+      // ✅ SAVE TO LISTING MANAGER
+      ListingManager.instance.addListing(listing);
+
+      // ✅ SHOW SUCCESS SCREEN
       _showSuccessScreen();
 
       print('Property Type: $_propertyType');
@@ -634,16 +691,25 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
               fillColor: Theme.of(context).inputDecorationTheme.fillColor,
               filled: Theme.of(context).inputDecorationTheme.filled,
             ),
-            hint: hintText != null ? Text(hintText, style: GoogleFonts.lato(fontSize: 12, color: Theme.of(context).hintColor)) : null,
-            items:
-            items
+            hint: hintText != null
+                ? Text(
+                    hintText,
+                    style: GoogleFonts.lato(
+                      fontSize: 12,
+                      color: Theme.of(context).hintColor,
+                    ),
+                  )
+                : null,
+            items: items
                 .map(
-                  (item) =>
-                  DropdownMenuItem(
+                  (item) => DropdownMenuItem(
                     value: item,
-                    child: Text(item, style: Theme.of(context).textTheme.bodyMedium),
+                    child: Text(
+                      item,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                   ),
-            )
+                )
                 .toList(),
             onChanged: onChanged,
             validator: (value) {
@@ -696,12 +762,21 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
                 filled: Theme.of(context).inputDecorationTheme.filled,
               ),
               hint: hintText != null
-                  ? Text(hintText, style: GoogleFonts.lato(fontSize: 12, color: Theme.of(context).hintColor))
+                  ? Text(
+                      hintText,
+                      style: GoogleFonts.lato(
+                        fontSize: 12,
+                        color: Theme.of(context).hintColor,
+                      ),
+                    )
                   : null,
               items: items.map((item) {
                 return DropdownMenuItem(
                   value: item,
-                  child: Text(item, style: Theme.of(context).textTheme.bodyMedium),
+                  child: Text(
+                    item,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                 );
               }).toList(),
               onChanged: onChanged,
@@ -719,80 +794,91 @@ class _ListYourPropertyPageState extends State<ListYourPropertyPage> {
   }
 
   Widget _buildAmenitiesCheckboxes() {
-    final amenityTextStyle = GoogleFonts.lato(
-      color: Theme.of(context).textTheme.bodyMedium?.color,
-    );
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
         children: [
-          Expanded(
-            child: Column(
-              children: [
-                CheckboxListTile(
-                  title:  Text(
-                    'Parking',
-                    style: amenityTextStyle,
-                  ),
-                  value: _hasParking,
-                  onChanged:
-                      (value) => setState(() => _hasParking = value ?? false),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: Theme.of(context).primaryColor,
-                  checkColor: Theme.of(context).scaffoldBackgroundColor,
-                ),
-                CheckboxListTile(
-                  title: Text(
-                    'Swimming Pool',
-                    style: amenityTextStyle,
-                  ),
-                  value: _hasSwimmingPool,
-                  onChanged:
-                      (value) =>
-                      setState(() => _hasSwimmingPool = value ?? false),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: Theme.of(context).primaryColor,
-                  checkColor: Theme.of(context).scaffoldBackgroundColor,
-                ),
-              ],
-            ),
+          _amenityItem(
+            title: 'Parking',
+            value: _hasParking,
+            onChanged: (v) => setState(() => _hasParking = v ?? false),
           ),
-          Expanded(
-            child: Column(
-              children: [
-                CheckboxListTile(
-                  title: Text(
-                    'Gym',
-                    style: amenityTextStyle,
-                  ),
-                  value: _hasGym,
-                  onChanged:
-                      (value) => setState(() => _hasGym = value ?? false),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: Theme.of(context).primaryColor,
-                  checkColor: Theme.of(context).scaffoldBackgroundColor,
-                ),
-                CheckboxListTile(
-                  title:  Text(
-                    '24/7 Security',
-                    style: amenityTextStyle,
-                  ),
-                  value: _hasSecurity,
-                  onChanged:
-                      (value) => setState(() => _hasSecurity = value ?? false),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: Theme.of(context).primaryColor,
-                  checkColor: Theme.of(context).scaffoldBackgroundColor,
-                ),
-              ],
-            ),
+          _amenityItem(
+            title: 'Swimming Pool',
+            value: _hasSwimmingPool,
+            onChanged: (v) => setState(() => _hasSwimmingPool = v ?? false),
+          ),
+          _amenityItem(
+            title: 'Gym',
+            value: _hasGym,
+            onChanged: (v) => setState(() => _hasGym = v ?? false),
+          ),
+          _amenityItem(
+            title: '24/7 Security',
+            value: _hasSecurity,
+            onChanged: (v) => setState(() => _hasSecurity = v ?? false),
+          ),
+          _amenityItem(
+            title: '24/7 Water Service',
+            value: _hasService,
+            onChanged: (v) => setState(() => _hasService = v ?? false),
+          ),
+          _amenityItem(
+            title: 'Power Backup',
+            value: _hasBackup,
+            onChanged: (v) => setState(() => _hasBackup = v ?? false),
+          ),
+          _amenityItem(
+            title: 'Public Transport',
+            value: _hasTransport,
+            onChanged: (v) => setState(() => _hasTransport = v ?? false),
+          ),
+          _amenityItem(
+            title: 'Near School',
+            value: _hasSchool,
+            onChanged: (v) => setState(() => _hasSchool = v ?? false),
+          ),
+          _amenityItem(
+            title: 'Near Hospital',
+            value: _hasHospital,
+            onChanged: (v) => setState(() => _hasHospital = v ?? false),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _amenityItem({
+    required String title,
+    required bool value,
+    required Function(bool?) onChanged,
+  }) {
+    return SizedBox(
+      width: MediaQuery.of(context).size.width / 2 - 20,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(8),
+        child: Row(
+          children: [
+            Checkbox(
+              value: value,
+              onChanged: onChanged,
+              activeColor: Theme.of(context).primaryColor,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            Expanded(
+              child: Text(
+                title,
+                style: GoogleFonts.lato(
+                  fontSize: 14,
+                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -802,7 +888,8 @@ class SubmissionSuccessScreen extends StatefulWidget {
   const SubmissionSuccessScreen({super.key});
 
   @override
-  State<SubmissionSuccessScreen> createState() => _SubmissionSuccessScreenState();
+  State<SubmissionSuccessScreen> createState() =>
+      _SubmissionSuccessScreenState();
 }
 
 class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
@@ -812,9 +899,7 @@ class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (context) => const PropertyDetailsScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const MyListingsScreen()),
         );
       }
     });
@@ -829,11 +914,7 @@ class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset(
-                'assets/gif/tickbox.gif',
-                width: 150,
-                height: 150,
-              ),
+              Image.asset('assets/gif/tickbox.gif', width: 150, height: 150),
               const SizedBox(height: 20),
               Text(
                 'Submitted Successfully!',

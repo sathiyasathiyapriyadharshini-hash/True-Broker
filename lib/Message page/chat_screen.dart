@@ -15,7 +15,8 @@ class ChatDetailScreen extends StatefulWidget {
   State<ChatDetailScreen> createState() => _ChatDetailScreenState();
 }
 
-class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBindingObserver {
+class _ChatDetailScreenState extends State<ChatDetailScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _controller = TextEditingController();
   final ImagePicker _picker = ImagePicker();
   final ScrollController _scrollController = ScrollController();
@@ -24,14 +25,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
   List<String> _selectedImagePaths = [];
   int _nextMessageId = 3;
 
-  // New: toggle whether chat input/suggestions are opened (OLX-style)
   bool _chatOpened = false;
   bool _showChatSuggestions = false;
 
-  // Keep offer functionality
   bool _isPanelExpanded = false;
   String _currentOfferAmount = '5,500';
-  String _activeTab = 'none'; // 'chat' or 'offer' or 'none'
+  String _activeTab = 'none';
 
   final FlutterSoundRecorder _recorder = FlutterSoundRecorder();
   final FlutterSoundPlayer _player = FlutterSoundPlayer();
@@ -48,8 +47,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
   double _dragStartX = 0;
   double _dragCurrentX = 0;
   bool _canCancel = false;
-  bool isUserOnline = true; // ✅ change to false for offline
-
+  bool isUserOnline = true;
 
   final List<Map<String, dynamic>> _messages = [
     {
@@ -63,7 +61,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
       "audioDuration": 0,
       "isOffer": false,
       "offerAmount": null,
-      "deliveryStatus": null, // null for received messages
+      "deliveryStatus": null,
     },
     {
       "id": 2,
@@ -76,7 +74,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
       "audioDuration": 0,
       "isOffer": false,
       "offerAmount": null,
-      "deliveryStatus": 'read', // simulate initial state
+      "deliveryStatus": 'read',
     },
   ];
 
@@ -89,18 +87,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
   }
 
   Future<void> _initAudio() async {
+    final status = await Permission.microphone.request();
+    if (!status.isGranted) {
+      return;
+    }
+
     await _recorder.openRecorder();
     await _player.openPlayer();
-    await Permission.microphone.request();
   }
 
   void _onFocusChanged() {
-    // When field is focused we want suggestions hidden
     if (_focusNode.hasFocus) {
       setState(() {
         _showChatSuggestions = false;
       });
-      // scroll to bottom after keyboard appears
       Future.delayed(const Duration(milliseconds: 200), _scrollToBottom);
     }
   }
@@ -122,7 +122,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
-    // hide suggestions when keyboard opens
     if (mounted) {
       final bottomInset = MediaQuery.of(context).viewInsets.bottom;
       if (bottomInset > 0) {
@@ -160,13 +159,19 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
   }
 
   void _viewImageFullScreen(BuildContext ctx, String path) {
-    Navigator.of(ctx).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.black, iconTheme: const IconThemeData(color: Colors.white), titleSpacing: 0),
-        body: Center(child: Image.file(File(path))),
+    Navigator.of(ctx).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            iconTheme: const IconThemeData(color: Colors.white),
+            titleSpacing: 0,
+          ),
+          body: Center(child: Image.file(File(path))),
+        ),
       ),
-    ));
+    );
   }
 
   Future<void> _pickMultipleImagesAndSetForSending() async {
@@ -203,7 +208,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
               "audioDuration": 0,
               "isOffer": false,
               "offerAmount": null,
-              "deliveryStatus": 'sent', // Start with single tick
+              "deliveryStatus": 'sent',
             });
           }
           _selectedImagePaths.clear();
@@ -221,7 +226,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
             "audioDuration": 0,
             "isOffer": false,
             "offerAmount": null,
-            "deliveryStatus": 'sent', // Start with single tick
+            "deliveryStatus": 'sent',
           });
         });
       }
@@ -229,27 +234,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
       _controller.clear();
       _focusNode.unfocus();
       _scrollToBottom();
-
-      // Simulate delivery/read ticks
       _simulateDeliveryStatus(_nextMessageId - 1);
     }
   }
 
-  // New: Simulate tick progression
   void _simulateDeliveryStatus(int messageId) {
     final index = _messages.indexWhere((m) => m['id'] == messageId);
     if (index == -1) return;
 
-    // Sent → Delivered (after 1 sec)
     Future.delayed(const Duration(seconds: 1), () {
       if (mounted && _messages[index]['deliveryStatus'] == 'sent') {
         setState(() => _messages[index]['deliveryStatus'] = 'delivered');
       }
     });
 
-    // Delivered → Read (after 2 sec, only if online)
     Future.delayed(const Duration(seconds: 2), () {
-      if (mounted && _messages[index]['deliveryStatus'] == 'delivered' && isUserOnline) {
+      if (mounted &&
+          _messages[index]['deliveryStatus'] == 'delivered' &&
+          isUserOnline) {
         setState(() => _messages[index]['deliveryStatus'] = 'read');
       }
     });
@@ -259,7 +261,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     await _recorder.stopRecorder();
     _recordTimer?.cancel();
 
-    if (_recordingPath != null && File(_recordingPath!).existsSync() && mounted) {
+    if (_recordingPath != null &&
+        File(_recordingPath!).existsSync() &&
+        mounted) {
       final now = DateTime.now();
       final duration = _formatDuration(_recordSeconds);
 
@@ -275,14 +279,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
           "audioDuration": _recordSeconds,
           "isOffer": false,
           "offerAmount": null,
-          "deliveryStatus": 'sent', // Start with single tick
+          "deliveryStatus": 'sent',
         });
         _selectedImagePaths.clear();
         _controller.clear();
       });
       _scrollToBottom();
-
-      // Simulate ticks for voice
       _simulateDeliveryStatus(_nextMessageId - 1);
     }
 
@@ -291,12 +293,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
 
   Future<void> _startRecording() async {
     final dir = await getTemporaryDirectory();
-    _recordingPath = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.aac';
+    _recordingPath =
+        '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.aac';
 
-    await _recorder.startRecorder(
-      toFile: _recordingPath,
-      codec: Codec.aacADTS,
-    );
+    await _recorder.startRecorder(toFile: _recordingPath, codec: Codec.aacMP4);
 
     _recordTimer?.cancel();
     _recordSeconds = 0;
@@ -386,7 +386,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
   }
 
   void _showLongPressOptions(BuildContext context, int index) {
-    final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
+    final textColor =
+        Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
     showModalBottomSheet(
       context: context,
       builder: (_) => Column(
@@ -397,13 +398,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: ['👍', '❤', '😂', '😁', '😭', '😡']
-                  .map((e) => IconButton(
-                        icon: Text(e, style: const TextStyle(fontSize: 24)),
-                        onPressed: () {
-                          _addReaction(index, e);
-                          Navigator.pop(context);
-                        },
-                      ))
+                  .map(
+                    (e) => IconButton(
+                      icon: Text(e, style: const TextStyle(fontSize: 24)),
+                      onPressed: () {
+                        _addReaction(index, e);
+                        Navigator.pop(context);
+                      },
+                    ),
+                  )
                   .toList(),
             ),
           ),
@@ -415,20 +418,23 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
               children: [
                 _optionBtn(Icons.forward, 'Forward', textColor, () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Forwarding #${index + 1}')));
+                    SnackBar(content: Text('Forwarding #${index + 1}')),
+                  );
                   Navigator.pop(context);
                 }),
                 _optionBtn(Icons.copy, 'Copy', textColor, () {
                   final msg = _messages[index];
                   if (msg['text'] != null && msg['audioPath'] == null) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(const SnackBar(content: Text('Copied')));
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(const SnackBar(content: Text('Copied')));
                   }
                   Navigator.pop(context);
                 }),
                 _optionBtn(Icons.bookmark, 'Save', textColor, () {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(const SnackBar(content: Text('Saved')));
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('Saved')));
                   Navigator.pop(context);
                 }),
               ],
@@ -453,10 +459,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
       onTap: tap,
       child: Column(
         children: [
-          Icon(icon, color: txt.withOpacity(.7)),
+          Icon(icon, color: txt.withOpacity(.9)),
           const SizedBox(height: 4),
-          Text(label,
-              style: GoogleFonts.lato(fontSize: 12, color: txt.withOpacity(.7))),
+          Text(
+            label,
+            style: GoogleFonts.lato(fontSize: 12, color: txt.withOpacity(.9)),
+          ),
         ],
       ),
     );
@@ -485,12 +493,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: primary.withOpacity(0.9),
+                      color: primary.withOpacity(0.95),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: primary, width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: primary.withOpacity(0.3),
+                          color: primary.withOpacity(0.25),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
                         ),
@@ -502,24 +510,28 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
                         Text(
                           '🎉 New Offer Sent',
                           style: GoogleFonts.lato(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white),
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                         const Divider(color: Colors.white70, height: 10),
                         Text(
                           '₹ $amount',
                           style: GoogleFonts.lato(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white),
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                         if (text != null && text.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(
                             text,
-                            style:
-                                GoogleFonts.lato(fontSize: 14, color: Colors.white70),
+                            style: GoogleFonts.lato(
+                              fontSize: 14,
+                              color: Colors.white70,
+                            ),
                           ),
                         ],
                       ],
@@ -528,7 +540,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
                 ),
                 const SizedBox(width: 6),
                 const CircleAvatar(
-                    radius: 16, backgroundImage: AssetImage("assets/home image.png")),
+                  radius: 16,
+                  backgroundImage: AssetImage("assets/home image.png"),
+                ),
               ],
             ),
             Padding(
@@ -538,10 +552,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
                 children: [
                   Text(
                     time,
-                    style: GoogleFonts.lato(fontSize: 11, color: txtClr.withOpacity(.6)),
+                    style: GoogleFonts.lato(
+                      fontSize: 11,
+                      color: txtClr.withOpacity(.6),
+                    ),
                   ),
                   const SizedBox(width: 4),
-                  _buildTicks(msg['deliveryStatus']), // Add ticks here too for offers
+                  _buildTicks(msg['deliveryStatus']),
                 ],
               ),
             ),
@@ -551,23 +568,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     );
   }
 
-  // New: Widget for ticks
   Widget _buildTicks(String? status) {
-    if (status == null) return const SizedBox.shrink(); // No ticks for received
+    if (status == null) return const SizedBox.shrink();
 
     IconData icon;
     Color color;
     switch (status) {
       case 'sent':
-        icon = Icons.check; // Single grey
+        icon = Icons.check;
         color = Colors.grey;
         break;
       case 'delivered':
-        icon = Icons.done_all; // Double grey
+        icon = Icons.done_all;
         color = Colors.grey;
         break;
       case 'read':
-        icon = Icons.done_all; // Double blue
+        icon = Icons.done_all;
         color = Colors.blue;
         break;
       default:
@@ -580,7 +596,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     );
   }
 
-  Widget _buildMessage(Map<String, dynamic> msg, int idx, double width, double height) {
+  Widget _buildMessage(
+    Map<String, dynamic> msg,
+    int idx,
+    double width,
+    double height,
+  ) {
     final bool isOffer = msg["isOffer"] ?? false;
     if (isOffer) {
       return _buildOfferMessageBubble(msg, width);
@@ -597,10 +618,16 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     final bool isAud = audioPath != null;
     final bool isImg = imgPath != null && !isAud;
 
-    final primary = Theme.of(context).primaryColor;
-    final txtClr = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final partnerClr = dark ? Colors.grey.shade700 : Colors.grey.shade200;
+    final theme = Theme.of(context);
+    final primary = theme.primaryColor;
+    final txtClr = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final dark = theme.brightness == Brightness.dark;
+
+    // Purple-tinted grey for received bubble:
+    final Color receivedBubbleColor = dark
+        ? const Color(0xFF4B3A52)
+        : const Color(0xFFF2EAF6);
+    final Color partnerClr = isMe ? primary : receivedBubbleColor;
 
     Widget content;
     if (isImg) {
@@ -655,12 +682,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(_formatDuration(pos),
-                          style:
-                              GoogleFonts.lato(fontSize: 11, color: isMe ? Colors.white70 : txtClr)),
-                      Text(txt ?? 'Voice Message',
-                          style:
-                              GoogleFonts.lato(fontSize: 12, color: isMe ? Colors.white70 : txtClr)),
+                      Text(
+                        _formatDuration(pos),
+                        style: GoogleFonts.lato(
+                          fontSize: 11,
+                          color: isMe ? Colors.white70 : txtClr,
+                        ),
+                      ),
+                      Text(
+                        txt ?? 'Voice Message',
+                        style: GoogleFonts.lato(
+                          fontSize: 12,
+                          color: isMe ? Colors.white70 : txtClr,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -670,7 +705,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
         ),
       );
     } else {
-      content = Text(txt ?? '', style: GoogleFonts.lato(fontSize: 14, color: isMe ? Colors.white : txtClr));
+      content = Text(
+        txt ?? '',
+        style: GoogleFonts.lato(
+          fontSize: 14,
+          color: isMe ? Colors.white : txtClr,
+        ),
+      );
     }
 
     final bubble = GestureDetector(
@@ -678,51 +719,77 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
       child: Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Column(
-          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isMe
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+              mainAxisAlignment: isMe
+                  ? MainAxisAlignment.end
+                  : MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 if (!isMe) ...[
-                  const CircleAvatar(radius: 16, backgroundImage: AssetImage("assets/home.jpg")),
+                  const CircleAvatar(
+                    radius: 16,
+                    backgroundImage: AssetImage("assets/home.jpg"),
+                  ),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
                   child: Container(
-                    padding: (isImg || isAud) ? const EdgeInsets.all(8) : const EdgeInsets.all(12),
+                    padding: (isImg || isAud)
+                        ? const EdgeInsets.all(8)
+                        : const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: isMe ? primary : partnerClr,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [content]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [content],
+                    ),
                   ),
                 ),
                 if (isMe) ...[
                   const SizedBox(width: 6),
-                  const CircleAvatar(radius: 16, backgroundImage: AssetImage("assets/home image.png")),
+                  const CircleAvatar(
+                    radius: 16,
+                    backgroundImage: AssetImage("assets/home image.png"),
+                  ),
                 ],
               ],
             ),
             Padding(
-              padding: EdgeInsets.only(top: 4, left: isMe ? 0 : 44, right: isMe ? 44 : 0),
+              padding: EdgeInsets.only(
+                top: 4,
+                left: isMe ? 0 : 44,
+                right: isMe ? 44 : 0,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     msg['time'],
-                    style: GoogleFonts.lato(fontSize: 11, color: txtClr.withOpacity(.6)),
+                    style: GoogleFonts.lato(
+                      fontSize: 11,
+                      color: txtClr.withOpacity(.6),
+                    ),
                   ),
                   if (isMe) ...[
                     const SizedBox(width: 4),
-                    _buildTicks(deliveryStatus), // Show ticks only for sent messages
+                    _buildTicks(deliveryStatus),
                   ],
                 ],
               ),
             ),
             if (reaction != null)
               Padding(
-                padding: EdgeInsets.only(top: 4, left: isMe ? 0 : 44, right: isMe ? 44 : 0),
+                padding: EdgeInsets.only(
+                  top: 4,
+                  left: isMe ? 0 : 44,
+                  right: isMe ? 44 : 0,
+                ),
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
@@ -730,7 +797,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: [
                       BoxShadow(
-                        color: Theme.of(context).shadowColor.withOpacity(dark ? .8 : .5),
+                        color: Theme.of(
+                          context,
+                        ).shadowColor.withOpacity(dark ? .8 : .5),
                         blurRadius: 2,
                         spreadRadius: 1,
                       ),
@@ -759,7 +828,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
       ),
       child: Row(
         children: [
-          if (_canCancel) const Icon(Icons.keyboard_arrow_left, color: Colors.red, size: 24),
+          if (_canCancel)
+            const Icon(Icons.keyboard_arrow_left, color: Colors.red, size: 24),
           Text(
             _formatDuration(_recordSeconds),
             style: const TextStyle(color: Colors.white, fontSize: 15),
@@ -785,83 +855,76 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     );
   }
 
-  // Offer modal updated to match screenshot exactly
   void _showOfferPanel() {
-  if (mounted) setState(() => _isPanelExpanded = true);
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (context) {
-      return AnimatedPadding(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom, // ✅ Keyboard height
-        ),
-        child: DraggableScrollableSheet(
-          initialChildSize: 0.40,
-          maxChildSize: 0.85,
-          minChildSize: 0.30,
-          expand: false, // ✅ Prevent forced full height
-          builder: (_, controller) {
-            return Container(
-              clipBehavior: Clip.hardEdge,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-              child: SingleChildScrollView(
-                controller: controller,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 8),
-
-                    // Drag handle
-                    Container(
-                      width: 45,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade400,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    // Header
-                    _buildModalPanelHeaderForOffer(),
-
-                    // Content
-                    _buildOfferPanelContent(),
-                  ],
+    if (mounted) setState(() => _isPanelExpanded = true);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return AnimatedPadding(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.40,
+            maxChildSize: 0.85,
+            minChildSize: 0.30,
+            expand: false,
+            builder: (_, controller) {
+              return Container(
+                clipBehavior: Clip.hardEdge,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
                 ),
-              ),
-            );
-          },
-        ),
-      );
-    },
-  ).then((_) {
-    if (mounted) setState(() => _isPanelExpanded = false);
-  });
-}
-
+                child: SingleChildScrollView(
+                  controller: controller,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 8),
+                      Container(
+                        width: 45,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).dividerColor,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _buildModalPanelHeaderForOffer(),
+                      _buildOfferPanelContent(),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    ).then((_) {
+      if (mounted) setState(() => _isPanelExpanded = false);
+    });
+  }
 
   Widget _buildModalPanelHeaderForOffer() {
     final primary = Theme.of(context).primaryColor;
     return Container(
       height: 50,
       decoration: BoxDecoration(
-        color: primary, 
+        color: primary,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Center(
         child: Text(
-          'MAKE OFFER', 
+          'MAKE OFFER',
           style: GoogleFonts.lato(
-            color: Colors.white, 
+            color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
@@ -870,140 +933,128 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     );
   }
 
-  // Updated: _buildOfferPanelContent() - Now with editable big amount field
-// Replace your existing _buildOfferPanelContent() with this
+  Widget _buildOfferPanelContent() {
+    final primary = Theme.of(context).primaryColor;
+    final offerAmounts = ['5,500', '5,200', '4,800', '4,600', '4,200'];
 
-Widget _buildOfferPanelContent() {
-  final primary = Theme.of(context).primaryColor;
-  final offerAmounts = ['5,500', '5,200', '4,800', '4,600', '4,200'];
-  final offerNoteController = TextEditingController(text: 'Very good offer !');
-  
-  // New: Controller for editable amount
-  final amountController = TextEditingController(text: '₹ $_currentOfferAmount');
+    final amountController = TextEditingController(
+      text: '₹ $_currentOfferAmount',
+    );
 
-  return Padding(
-    padding: const EdgeInsets.all(16.0),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Horizontal chips row (scrollable if needed)
-        SizedBox(
-          height: 40,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: offerAmounts.map((amount) {
-                final isSelected = false; // Disable visual selection only
-
-                return GestureDetector(
-                  onTap: () {
-                    setState(() => _currentOfferAmount = amount);
-                    amountController.text = '₹ $amount'; // Update editable field
-                    amountController.selection = TextSelection.fromPosition(
-                      TextPosition(offset: amountController.text.length),
-                    );
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(
-                        color: isSelected ? primary : Colors.grey.shade400, 
-                        width: isSelected ? 2 : 1,
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Quick amount buttons
+          SizedBox(
+            height: 40,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: offerAmounts.map((amount) {
+                  final isSelected = _currentOfferAmount == amount;
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() => _currentOfferAmount = amount);
+                      amountController.text = '₹ $amount';
+                      amountController.selection = TextSelection.fromPosition(
+                        TextPosition(offset: amountController.text.length),
+                      );
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
                       ),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '₹ $amount', 
-                      style: GoogleFonts.lato(
-                        fontSize: 14, 
-                        color: primary,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? primary.withOpacity(0.1)
+                            : Theme.of(context).cardColor,
+                        border: Border.all(
+                          color: isSelected
+                              ? primary
+                              : const Color.fromARGB(255, 88, 86, 86),
+                          width: isSelected ? 2 : 1,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '₹ $amount',
+                        style: GoogleFonts.lato(
+                          fontSize: 14,
+                          color: primary,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        // Editable big amount field (new: TextField instead of Text)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.grey.shade300),
-          ),
-          child: TextField(
-            controller: amountController,
-            scrollPadding: const EdgeInsets.only(bottom: 120),
-            style: GoogleFonts.lato(
-              fontSize: 28, 
-              fontWeight: FontWeight.bold, 
-              color: primary,
-            ),
-            keyboardType: TextInputType.numberWithOptions(decimal: true), // Numbers only
-            decoration: InputDecoration(
-              hintText: '₹ Enter amount',
-              hintStyle: GoogleFonts.lato(
-                fontSize: 28, 
-                fontWeight: FontWeight.bold, 
-                color: Colors.grey.shade500,
-              ),
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: EdgeInsets.zero,
-            ),
-            onChanged: (value) {
-              // Update _currentOfferAmount as user types (remove ₹ if added)
-              final cleanValue = value.replaceAll('₹', '').trim();
-              if (cleanValue.isNotEmpty) {
-                setState(() => _currentOfferAmount = cleanValue);
-              }
-            },
-          ),
-        ),
-        const SizedBox(height: 20),
-        // Text field + SEND row
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  color: primary,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: TextField(
-                  controller: offerNoteController,
-                  style: GoogleFonts.lato(fontSize: 14, color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: "Very good offer !",
-                    hintStyle: GoogleFonts.lato(color: Colors.white70),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
-                  ),
-                ),
+                  );
+                }).toList(),
               ),
             ),
-            const SizedBox(width: 8),
-            GestureDetector(
+          ),
+          const SizedBox(height: 12),
+
+          // Amount input field
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Theme.of(context).dividerColor.withOpacity(0.03),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: TextField(
+              controller: amountController,
+              scrollPadding: const EdgeInsets.only(bottom: 120),
+              style: GoogleFonts.lato(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: primary,
+              ),
+              keyboardType: TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                hintText: '₹ Enter amount',
+                hintStyle: GoogleFonts.lato(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey.shade500,
+                ),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+              onChanged: (value) {
+                final cleanValue = value.replaceAll('₹', '').trim();
+                if (cleanValue.isNotEmpty) {
+                  setState(() => _currentOfferAmount = cleanValue);
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Centered SEND button (removed the text field row)
+          Center(
+            child: GestureDetector(
               onTap: () {
-                // Use edited amount (from amountController)
-                final editedAmount = amountController.text.replaceAll('₹', '').trim();
-                final finalAmount = editedAmount.isNotEmpty ? editedAmount : _currentOfferAmount;
-                final note = offerNoteController.text.trim();
+                final editedAmount = amountController.text
+                    .replaceAll('₹', '')
+                    .trim();
+                final finalAmount = editedAmount.isNotEmpty
+                    ? editedAmount
+                    : _currentOfferAmount;
                 final now = DateTime.now();
 
                 setState(() {
                   _messages.add({
                     "id": _nextMessageId++,
-                    "text": note.isEmpty ? null : note,
+                    "text":
+                        "Made an offer of ₹$finalAmount", // You can customize this message
                     "isMe": true,
                     "time": _formatTime12(now),
                     "imagePath": null,
@@ -1018,35 +1069,58 @@ Widget _buildOfferPanelContent() {
 
                 Navigator.pop(context);
                 _scrollToBottom();
-                _simulateDeliveryStatus(_nextMessageId - 1); // Ticks for offer too
+                _simulateDeliveryStatus(_nextMessageId - 1);
               },
               child: Container(
-                width: 80,
-                height: 50,
+                width: 180, // Increased width
+                height: 60, // Increased height
                 decoration: BoxDecoration(
                   color: primary,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: primary.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  'SEND',
-                  style: GoogleFonts.lato(
-                    color: Colors.white, 
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.send, color: Colors.white, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      'SEND OFFER',
+                      style: GoogleFonts.lato(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16, // Increased font size
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
+          const SizedBox(height: 10),
 
-        ),
-      ],
-    ),
-  );
-}
+          // Optional: Add a note field if you want
+          // TextField(
+          //   decoration: InputDecoration(
+          //     hintText: 'Add a note (optional)',
+          //     border: OutlineInputBorder(
+          //       borderRadius: BorderRadius.circular(8),
+          //     ),
+          //   ),
+          //   maxLines: 2,
+          // ),
+        ],
+      ),
+    );
+  }
 
-  // Chat suggestions bar (non-modal). Visible when user taps CHAT and keyboard is closed.
   Widget _buildChatSuggestions(double width) {
     final suggestions = [
       'Is it available?',
@@ -1057,26 +1131,33 @@ Widget _buildOfferPanelContent() {
       'When did you buy this?',
     ];
 
+    final theme = Theme.of(context);
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: Theme.of(context).scaffoldBackgroundColor,
+      color: theme.scaffoldBackgroundColor,
       child: Wrap(
         spacing: 10,
         runSpacing: 10,
         children: suggestions.map((s) {
           return GestureDetector(
             onTap: () {
-              // send quick suggestion as message
               _controller.text = s;
               _sendMessageOrVoice();
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.cardColor,
                 borderRadius: BorderRadius.circular(8),
-                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0,2))],
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.shadowColor.withOpacity(0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
                 border: Border.all(color: Colors.grey.shade300),
               ),
               child: Text(s, style: GoogleFonts.lato(fontSize: 14)),
@@ -1092,21 +1173,27 @@ Widget _buildOfferPanelContent() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       color: Colors.black87,
-      child: Row(children: [
-        Text(_formatDuration(_recordSeconds), style: const TextStyle(color: Colors.white)),
-        const SizedBox(width: 8),
-        const Icon(Icons.mic, color: Colors.red),
-        const Spacer(),
-        IconButton(icon: const Icon(Icons.delete, color: Colors.white70), onPressed: _cancelRecording),
-      ]),
+      child: Row(
+        children: [
+          Text(
+            _formatDuration(_recordSeconds),
+            style: const TextStyle(color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.mic, color: Colors.red),
+          const Spacer(),
+          IconButton(
+            icon: const Icon(Icons.delete, color: Colors.white70),
+            onPressed: _cancelRecording,
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildCollapsedFooter(double height) {
     final primary = Theme.of(context).primaryColor;
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-
-    // footer visible when keyboard closed; when keyboard open we keep footer visible per Option1 but we still allow input overlay
     final footerHeight = height * 0.085;
 
     return Container(
@@ -1122,15 +1209,14 @@ Widget _buildOfferPanelContent() {
                 Expanded(
                   child: InkWell(
                     onTap: () {
-                      final keyboard = MediaQuery.of(context).viewInsets.bottom > 0;
+                      final keyboard =
+                          MediaQuery.of(context).viewInsets.bottom > 0;
                       if (keyboard) {
-                        // if keyboard open, focus input
                         _focusNode.requestFocus();
                         return;
                       }
 
                       setState(() {
-                        // Toggle chat input bar + suggestions
                         _chatOpened = !_chatOpened;
                         if (_chatOpened) {
                           _showChatSuggestions = true;
@@ -1143,9 +1229,22 @@ Widget _buildOfferPanelContent() {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('CHAT', style: GoogleFonts.lato(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                        Text(
+                          'CHAT',
+                          style: GoogleFonts.lato(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Container(height: 3, width: 50, color: _chatOpened ? Colors.white : Colors.transparent),
+                        Container(
+                          height: 3,
+                          width: 50,
+                          color: _chatOpened
+                              ? Colors.white
+                              : Colors.transparent,
+                        ),
                       ],
                     ),
                   ),
@@ -1156,11 +1255,27 @@ Widget _buildOfferPanelContent() {
                       setState(() => _activeTab = 'offer');
                       _showOfferPanel();
                     },
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text('MAKE OFFER', style: GoogleFonts.lato(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                      const SizedBox(height: 2),
-                      Container(height: 3, width: 80, color: _activeTab == 'offer' ? Colors.white : Colors.transparent),
-                    ]),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'MAKE OFFER',
+                          style: GoogleFonts.lato(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Container(
+                          height: 3,
+                          width: 80,
+                          color: _activeTab == 'offer'
+                              ? Colors.white
+                              : Colors.transparent,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -1173,65 +1288,88 @@ Widget _buildOfferPanelContent() {
 
   @override
   Widget build(BuildContext context) {
-    // screen dims
     final width = MediaQuery.of(context).size.width;
     final height = MediaQuery.of(context).size.height;
-    final primary = Theme.of(context).primaryColor;
-    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final theme = Theme.of(context);
+    final primary = theme.primaryColor;
+    final scaffoldBg = theme.scaffoldBackgroundColor;
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-
-    // suggestion bar height estimation
-    final suggestionHeight = _chatOpened && _showChatSuggestions && !keyboardOpen ? 120.0 : 0.0;
-
-    // input bar height (when chat opened)
+    final suggestionHeight =
+        _chatOpened && _showChatSuggestions && !keyboardOpen ? 120.0 : 0.0;
     final inputBarHeight = _chatOpened ? 64.0 : 0.0;
-
-    // footer height
     final footerHeight = height * 0.085;
-
-    // bottom padding for list so messages are visible above suggestions + input + footer
-    final listBottomPadding = (keyboardOpen ? MediaQuery.of(context).viewInsets.bottom : 0) + suggestionHeight + inputBarHeight + footerHeight + 12.0;
+    final listBottomPadding =
+        (keyboardOpen ? MediaQuery.of(context).viewInsets.bottom : 0) +
+        suggestionHeight +
+        inputBarHeight +
+        footerHeight +
+        12.0;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.pop(context)),
-        backgroundColor: primary,
-        title: Row(children: [
-          const CircleAvatar(backgroundImage: AssetImage("assets/home.jpg")),
-          const SizedBox(width: 10),
-          Text("Luxury Family Home", style: GoogleFonts.lato(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.white)),
-        ]),
-        actions: const [Icon(Icons.more_vert, color: Colors.white), SizedBox(width: 8)],
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        backgroundColor: primary, // Option A: primary background
+        title: Row(
+          children: [
+            const CircleAvatar(backgroundImage: AssetImage("assets/home.jpg")),
+            const SizedBox(width: 10),
+            Text(
+              "Luxury Family Home",
+              style: GoogleFonts.lato(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+              ),
+            ), // white always
+          ],
+        ),
+        actions: const [
+          Icon(Icons.more_vert, color: Colors.white),
+          SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // message list
             Expanded(
               child: NotificationListener<SizeChangedLayoutNotification>(
                 onNotification: (_) {
-                  Future.delayed(const Duration(milliseconds: 200), _scrollToBottom);
+                  Future.delayed(
+                    const Duration(milliseconds: 200),
+                    _scrollToBottom,
+                  );
                   return true;
                 },
                 child: ListView.builder(
                   controller: _scrollController,
-                  padding: EdgeInsets.only(left: 12, right: 12, top: 12, bottom: listBottomPadding),
+                  padding: EdgeInsets.only(
+                    left: 12,
+                    right: 12,
+                    top: 12,
+                    bottom: listBottomPadding,
+                  ),
                   itemCount: _messages.length,
-                  itemBuilder: (_, i) => _buildMessage(_messages[i], i, width, height),
+                  itemBuilder: (_, i) =>
+                      _buildMessage(_messages[i], i, width, height),
                 ),
               ),
             ),
 
-            // suggestions: only visible when chat opened and keyboard closed
-            if (_chatOpened && _showChatSuggestions && !keyboardOpen) _buildChatSuggestions(width),
+            if (_chatOpened && _showChatSuggestions && !keyboardOpen)
+              _buildChatSuggestions(width),
 
-            // selected images preview (if any) - shown only when chat opened
             if (_chatOpened && _selectedImagePaths.isNotEmpty)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                color: Theme.of(context).scaffoldBackgroundColor,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                color: theme.scaffoldBackgroundColor,
                 child: SizedBox(
                   height: 70,
                   child: ListView.separated(
@@ -1242,7 +1380,15 @@ Widget _buildOfferPanelContent() {
                       final p = _selectedImagePaths[idx];
                       return Stack(
                         children: [
-                          ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(p), width: 90, height: 70, fit: BoxFit.cover)),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.file(
+                              File(p),
+                              width: 90,
+                              height: 70,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
                           Positioned(
                             top: 4,
                             right: 4,
@@ -1251,9 +1397,16 @@ Widget _buildOfferPanelContent() {
                                 _selectedImagePaths.removeAt(idx);
                               }),
                               child: Container(
-                                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
+                                decoration: BoxDecoration(
+                                  color: Colors.black54,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                                 padding: const EdgeInsets.all(4),
-                                child: const Icon(Icons.close, color: Colors.white, size: 14),
+                                child: const Icon(
+                                  Icons.close,
+                                  color: Colors.white,
+                                  size: 14,
+                                ),
                               ),
                             ),
                           ),
@@ -1264,42 +1417,62 @@ Widget _buildOfferPanelContent() {
                 ),
               ),
 
-            // recording indicator (if recording)
             _buildRecordingIndicator(),
 
-            // input area: only shown when chat opened (Option1 keeps footer visible)
             if (_chatOpened)
               Container(
-                color: Theme.of(context).cardColor,
-                padding: EdgeInsets.only(left: 12, right: 12, top: 8, bottom: keyboardOpen ? 8 : 12),
+                color: theme.cardColor,
+                padding: EdgeInsets.only(
+                  left: 12,
+                  right: 12,
+                  top: 8,
+                  bottom: keyboardOpen ? 8 : 12,
+                ),
                 child: Row(
                   children: [
+                    // Find this section in your build method (around line ~835):
                     Expanded(
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 44),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Colors.white, // keeps card color
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(color: Colors.grey.shade300),
                         ),
                         child: Row(
                           children: [
-                            IconButton(icon: const Icon(Icons.edit, size: 20), onPressed: () {}),
+                            // REMOVE or COMMENT OUT this IconButton
+                            // IconButton(icon: Icon(Icons.edit, size: 20, color: theme.iconTheme.color), onPressed: () {}),
                             Expanded(
                               child: TextField(
                                 focusNode: _focusNode,
                                 controller: _controller,
-                                style: GoogleFonts.lato(fontSize: 15),
+                                style: GoogleFonts.lato(
+                                  fontSize: 15,
+                                  color: theme.textTheme.bodyLarge?.color,
+                                ),
                                 decoration: InputDecoration(
                                   hintText: 'Type here',
-                                  hintStyle: GoogleFonts.lato(color: Colors.grey.shade600),
+                                  hintStyle: GoogleFonts.lato(
+                                    color: Colors.grey.shade600,
+                                  ),
+
+                                  // ❌ REMOVE ALL BORDERS PERMANENTLY
                                   border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  disabledBorder: InputBorder.none,
+                                  errorBorder: InputBorder.none,
+                                  focusedErrorBorder: InputBorder.none,
+
                                   isDense: true,
-                                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
                                 ),
+
                                 onTap: () {
-                                  // when user taps the TextField, hide suggestions (OLX behavior)
                                   setState(() {
                                     _showChatSuggestions = false;
                                   });
@@ -1307,14 +1480,20 @@ Widget _buildOfferPanelContent() {
                                 onSubmitted: (_) => _sendMessageOrVoice(),
                               ),
                             ),
-                            IconButton(icon: const Icon(Icons.attach_file), onPressed: _pickMultipleImagesAndSetForSending),
+                            IconButton(
+                              icon: Icon(
+                                Icons.attach_file,
+                                color: theme.iconTheme.color,
+                              ),
+                              onPressed: _pickMultipleImagesAndSetForSending,
+                            ),
+
+                            // FIXED Voice Recording Button
                             GestureDetector(
-                              onTapDown: (details) {
-                                _dragStartX = details.globalPosition.dx;
-                              },
-                              onLongPress: () async {
+                              onTap: () async {
                                 if (_isRecording) return;
                                 await _startRecording();
+                                _dragStartX = 0;
                               },
                               onLongPressMoveUpdate: (details) {
                                 if (!_isRecording) return;
@@ -1333,8 +1512,16 @@ Widget _buildOfferPanelContent() {
                               },
                               onLongPressCancel: _cancelRecording,
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6),
-                                child: Icon(_isRecording ? Icons.mic : Icons.mic_none, color: _isRecording ? Colors.red : Colors.black),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: Icon(
+                                  _isRecording ? Icons.mic : Icons.mic_none,
+                                  color: _isRecording
+                                      ? Colors.red
+                                      : Theme.of(context).iconTheme.color,
+                                  size: 28,
+                                ),
                               ),
                             ),
                           ],
@@ -1344,13 +1531,16 @@ Widget _buildOfferPanelContent() {
                     const SizedBox(width: 8),
                     GestureDetector(
                       onTap: _sendMessageOrVoice,
-                      child: CircleAvatar(backgroundColor: primary, radius: 22, child: const Icon(Icons.send, color: Colors.white)),
+                      child: CircleAvatar(
+                        backgroundColor: primary,
+                        radius: 22,
+                        child: const Icon(Icons.send, color: Colors.white),
+                      ),
                     ),
                   ],
                 ),
               ),
 
-            // collapsed footer (chat & make offer). Always visible per Option1
             _buildCollapsedFooter(height),
           ],
         ),
